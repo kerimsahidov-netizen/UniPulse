@@ -95,3 +95,7 @@
   .report-form{gap:17px}
 }
 @media(prefers-reduced-motion:reduce){.toast{transform:none;transition:opacity .15s ease-out}.skip-link{transition:none}}
+.install-help-dialog{width:min(420px,calc(100vw - 32px));border:1px solid #dfe6f0;border-radius:14px;padding:24px;color:#243750;background:#fff;box-shadow:0 20px 70px #101d2e44}
+.install-help-dialog::backdrop{background:#101d2e88}
+.install-help-dialog h2{margin:0 0 12px;font-size:19px}
+.install-help-dialog p{margin:0 0 20px;color:#52637d;font-size:14px;line-height:1.6}

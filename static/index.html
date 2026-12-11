@@ -23,7 +23,7 @@
         <button class="nav-item" data-view="specialist"><span aria-hidden="true">▤</span> Специалист</button>
         <button class="nav-item" data-view="overview"><span aria-hidden="true">▦</span> Аналитика</button>
       </nav>
-      <button class="install-button" id="install-app" hidden>Установить приложение</button>
+      <button class="install-button" id="install-app" type="button">Установить приложение</button>
       <div class="sidebar-bottom">
         <div class="demo-chip"><span class="pulse-dot"></span> Демонстрационный режим</div>
         <p>Только синтетические данные.<br>Выводы требуют проверки сотрудником.</p>
@@ -70,6 +70,7 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status"></div>
+  <dialog id="install-help" class="install-help-dialog" aria-labelledby="install-help-title"><h2 id="install-help-title">Установить UniPulse</h2><p id="install-help-text"></p><form method="dialog"><button class="button primary">Понятно</button></form></dialog>
   <script src="/app.js"></script>
   <script src="/reports.js"></script>
 </body>

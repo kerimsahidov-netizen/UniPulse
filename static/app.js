@@ -27,24 +27,34 @@ function init(){const saved=localStorage.getItem('unipulse_run');if(saved){try{s
 init();
 let installPrompt;
 const installButton = $('#install-app');
-const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(navigator.userAgent);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const installHelp = $('#install-help');
+installButton.hidden = !!isStandalone();
+installButton.onclick = async () => {
+  if (installPrompt) {
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    return;
+  }
+  const instructions = isIos
+    ? 'Откройте сайт в Safari, нажмите «Поделиться» и выберите «На экран Домой».'
+    : isAndroid
+      ? 'Откройте сайт в Chrome, нажмите меню ⋮ и выберите «Установить приложение» или «Добавить на главный экран».'
+      : 'Откройте сайт в Chrome, нажмите меню ⋮ и выберите «Установить UniPulse» или «Установить страницу как приложение». Если сайт открыт внутри другого приложения, сначала откройте ссылку в Chrome.';
+  $('#install-help-text').textContent = instructions;
+  if (installHelp.showModal) installHelp.showModal();
+  else alert(instructions);
+};
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-}
-if (isIos && !isStandalone()) {
-  installButton.hidden = false;
-  installButton.onclick = () => toast('В Safari нажмите «Поделиться» → «На экран Домой»');
 }
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
-  installButton.hidden = false;
-  installButton.onclick = async () => {
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    installButton.hidden = true;
-  };
+  if (!isStandalone()) installButton.hidden = false;
 });
 window.addEventListener('appinstalled', () => { installButton.hidden = true; installPrompt = null; });
