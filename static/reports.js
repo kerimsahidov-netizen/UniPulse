@@ -2,6 +2,23 @@ const reportForm = document.querySelector('#report-form');
 const lookupForm = document.querySelector('#lookup-form');
 const buildingSelect = document.querySelector('#specialist-building');
 const reportList = document.querySelector('#specialist-reports');
+const specialistLoginForm = document.querySelector('#specialist-login-form');
+
+function showSpecialistBoard(authenticated) {
+  document.querySelector('#specialist-login-panel').hidden = authenticated;
+  document.querySelector('#specialist-board').hidden = !authenticated;
+}
+
+async function checkSpecialistSession() {
+  try {
+    const session = await reportRequest('/api/specialist/session');
+    showSpecialistBoard(session.authenticated);
+    if (session.authenticated) await refreshBuildings();
+  } catch (error) {
+    showSpecialistBoard(false);
+    toast(error.message);
+  }
+}
 
 async function reportRequest(path, options) {
   const response = await fetch(path, options);
@@ -105,4 +122,33 @@ reportList.addEventListener('click', async event => {
 
 buildingSelect.addEventListener('change', refreshReports);
 document.querySelector('#refresh-reports').addEventListener('click', refreshBuildings);
-document.querySelector('[data-view="specialist"]').addEventListener('click', refreshBuildings);
+document.querySelector('[data-view="specialist"]').addEventListener('click', checkSpecialistSession);
+specialistLoginForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = specialistLoginForm.querySelector('button');
+  button.disabled = true;
+  try {
+    await reportRequest('/api/specialist/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(Object.fromEntries(new FormData(specialistLoginForm)))
+    });
+    specialistLoginForm.reset();
+    showSpecialistBoard(true);
+    await refreshBuildings();
+    toast('Вход выполнен');
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+document.querySelector('#specialist-logout').addEventListener('click', async () => {
+  try {
+    await reportRequest('/api/specialist/logout', {method: 'POST'});
+    showSpecialistBoard(false);
+    reportList.innerHTML = '';
+    toast('Вы вышли из панели');
+  } catch (error) {
+    toast(error.message);
+  }
+});

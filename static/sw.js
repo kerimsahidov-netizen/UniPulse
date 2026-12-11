@@ -1,4 +1,4 @@
-const CACHE = 'unipulse-shell-v2';
+const CACHE = 'unipulse-shell-v3';
 const SHELL = ['/', '/style.css', '/app.js', '/reports.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', event => {

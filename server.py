@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hmac
 import os
 import re
 import secrets
@@ -14,11 +15,13 @@ from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 JOBS: dict[str, dict] = {}
+SPECIALIST_SESSIONS: dict[str, float] = {}
 LOCK = threading.Lock()
 MAX_ROWS = 600
 REPORT_DB = ROOT / "reports.sqlite3"
@@ -96,7 +99,7 @@ def load_env() -> None:
         if not line or line.lstrip().startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        if key.strip() in ("OPENAI_API_KEY", "OPENAI_MODEL", "ZUKKO_API_KEY", "ZUKKO_MODEL", "AI_PROVIDER") and not os.getenv(key.strip()):
+        if key.strip() in ("OPENAI_API_KEY", "OPENAI_MODEL", "ZUKKO_API_KEY", "ZUKKO_MODEL", "AI_PROVIDER", "SPECIALIST_USERNAME", "SPECIALIST_PASSWORD") and not os.getenv(key.strip()):
             os.environ[key.strip()] = value.strip().strip('"').strip("'")
 
 
@@ -336,12 +339,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
-    def send_json(self, status: int, value: dict):
+    def send_json(self, status: int, value: dict, cookie: str | None = None):
         body = json.dumps(value, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(body)
 
@@ -351,15 +356,43 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Некорректный размер запроса")
         return json.loads(self.rfile.read(length))
 
+    def specialist_token(self) -> str:
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", ""))
+            token = cookie["unipulse_specialist"].value
+        except (KeyError, ValueError):
+            return ""
+        with LOCK:
+            if SPECIALIST_SESSIONS.get(token, 0) > time.time():
+                return token
+            SPECIALIST_SESSIONS.pop(token, None)
+        return ""
+
+    def specialist_required(self) -> bool:
+        if self.specialist_token():
+            return True
+        self.send_json(401, {"error": "Войдите как специалист"})
+        return False
+
+    def session_cookie(self, token: str, max_age: int) -> str:
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+        return f"unipulse_specialist={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}"
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
         if path == "/api/health":
             provider, key, _ = provider_settings()
             return self.send_json(200, {"ok": True, "provider": provider, "key_ready": bool(key)})
+        if path == "/api/specialist/session":
+            return self.send_json(200, {"authenticated": bool(self.specialist_token())})
         if path == "/api/report-buildings":
+            if not self.specialist_required():
+                return
             return self.send_json(200, {"buildings": report_buildings()})
         if path == "/api/reports":
+            if not self.specialist_required():
+                return
             building = parse_qs(parsed.query).get("building", [""])[0].strip()
             if not building:
                 return self.send_json(400, {"error": "Укажите корпус"})
@@ -404,6 +437,26 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path == "/api/specialist/login":
+            try:
+                payload = self.read_payload(2_000)
+                username = str(payload.get("username", ""))
+                password = str(payload.get("password", ""))
+            except (ValueError, TypeError, json.JSONDecodeError):
+                return self.send_json(400, {"error": "Некорректные данные для входа"})
+            configured_user = os.getenv("SPECIALIST_USERNAME", "")
+            configured_password = os.getenv("SPECIALIST_PASSWORD", "")
+            if not configured_user or not configured_password or not (hmac.compare_digest(username, configured_user) and hmac.compare_digest(password, configured_password)):
+                return self.send_json(401, {"error": "Неверный логин или пароль"})
+            token = secrets.token_urlsafe(32)
+            with LOCK:
+                SPECIALIST_SESSIONS[token] = time.time() + 8 * 3600
+            return self.send_json(200, {"authenticated": True}, self.session_cookie(token, 8 * 3600))
+        if self.path == "/api/specialist/logout":
+            token = self.specialist_token()
+            with LOCK:
+                SPECIALIST_SESSIONS.pop(token, None)
+            return self.send_json(200, {"authenticated": False}, self.session_cookie("", 0))
         if self.path == "/api/reports":
             try:
                 report = create_report(self.read_payload(8_000))
@@ -432,6 +485,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if not path.startswith("/api/reports/"):
             return self.send_error(404)
+        if not self.specialist_required():
+            return
         try:
             payload = self.read_payload(1_000)
             report = update_report(path.rsplit("/", 1)[-1], payload.get("status"))

@@ -46,9 +46,8 @@
         <div id="report-success" class="validation ok" hidden></div>
       </section>
       <section id="specialist" class="view">
-        <div class="page-heading"><div><div class="eyebrow">РАБОТА В КОРПУСЕ</div><h1>Заявки специалиста</h1><p>Выберите свой корпус, посмотрите обращения и обновите статус после проверки.</p></div><button id="refresh-reports" class="button secondary">Обновить</button></div>
-        <div class="panel specialist-toolbar"><label>Корпус <select id="specialist-building"><option value="">Выберите корпус</option></select></label><span id="specialist-count"></span></div>
-        <div id="specialist-reports" class="cards"><div class="panel"><p>Выберите корпус, чтобы увидеть заявки.</p></div></div>
+        <div id="specialist-login-panel"><div class="page-heading"><div><div class="eyebrow">ДОСТУП СОТРУДНИКА</div><h1>Вход для специалиста</h1><p>Введите логин и пароль, чтобы открыть заявки своего корпуса.</p></div></div><form id="specialist-login-form" class="panel specialist-login-form"><h2>Учётная запись специалиста</h2><label>Логин<input name="username" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button class="button primary">Войти</button></form></div>
+        <div id="specialist-board" hidden><div class="page-heading"><div><div class="eyebrow">РАБОТА В КОРПУСЕ</div><h1>Заявки специалиста</h1><p>Выберите свой корпус, посмотрите обращения и обновите статус после проверки.</p></div><div class="specialist-header-actions"><button id="refresh-reports" class="button secondary">Обновить</button><button id="specialist-logout" class="button secondary">Выйти</button></div></div><div class="panel specialist-toolbar"><label>Корпус <select id="specialist-building"><option value="">Выберите корпус</option></select></label><span id="specialist-count"></span></div><div id="specialist-reports" class="cards"><div class="panel"><p>Выберите корпус, чтобы увидеть заявки.</p></div></div></div>
       </section>
       <section id="overview" class="view">
         <div class="page-heading"><div><div class="eyebrow">АНАЛИТИКА ОБРАЩЕНИЙ</div><h1>Пульс университета</h1><p>Повторяющиеся сигналы, которые стоит проверить в первую очередь.</p></div><button class="button primary" id="new-analysis">＋ Новый анализ</button></div>

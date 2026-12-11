@@ -15,3 +15,7 @@ services:
         value: deepseek-v4.1-flash
       - key: ZUKKO_API_KEY
         sync: false
+      - key: SPECIALIST_USERNAME
+        value: specialist
+      - key: SPECIALIST_PASSWORD
+        sync: false
