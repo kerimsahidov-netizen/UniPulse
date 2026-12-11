@@ -4,3 +4,5 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+reports.sqlite3
+reports.sqlite3-*

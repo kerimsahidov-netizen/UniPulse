@@ -6,7 +6,7 @@ const topics = ['Инфраструктура','IT и связь','Распис�
 function escapeHtml(value='') { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),3500); }
 function save() { try { localStorage.setItem('unipulse_run', JSON.stringify(state.data)); } catch(_) { toast('Не удалось сохранить результат в браузере'); } }
-function view(name) { document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name)); document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===name || (name==='detail'&&el.dataset.view==='overview'))); $('#crumb').textContent={overview:'Обзор проблем',upload:'Новый анализ',detail:'Карточка проблемы'}[name]; window.scrollTo(0,0); }
+function view(name) { document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name)); document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===name || ((name==='detail'||name==='upload')&&el.dataset.view==='overview'))); $('#crumb').textContent={report:'Сообщить о проблеме',specialist:'Заявки специалиста',overview:'Аналитика',upload:'Новый анализ',detail:'Карточка проблемы'}[name]; window.scrollTo(0,0); }
 function parseCsv(text) { const rows=[]; let row=[], cell='', quoted=false; text=text.replace(/^\uFEFF/,''); for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}else cell+=c;}if(quoted)throw Error('Незакрытые кавычки в CSV');row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows; }
 function parseDate(value){value=value.trim();if(/^\d{2}\.\d{2}\.\d{4}$/.test(value)){const [d,m,y]=value.split('.');value=`${y}-${m}-${d}`;}if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;const date=new Date(value+'T00:00:00Z');return !isNaN(date)&&date.toISOString().slice(0,10)===value?value:null;}
 function readTable(text, type){const table=parseCsv(text);if(!table.length)return {data:[],errors:[{line:1,message:'Пустой файл'}]};const headers=table[0].map(v=>v.trim().toLowerCase());const fields=type==='rows'?['id','date','text','building','room']:['name','responsibility'];const required=type==='rows'?['id','date','text']:['name','responsibility'];const index={};for(const field of fields)index[field]=headers.findIndex(h=>aliases[field].includes(h));const errors=[];for(const field of required)if(index[field]<0)errors.push({line:1,message:`Нет столбца ${field}`});if(errors.length)return {data:[],errors};const data=[];const seen=new Set();for(let i=1;i<table.length;i++){const cells=table[i], item={};for(const field of fields)item[field]=index[field]<0?'':(cells[index[field]]||'').trim();if(type==='rows'){if(!item.id||!item.text)errors.push({line:i+1,message:'Нужны ID и непустой текст'});if(seen.has(item.id))errors.push({line:i+1,message:'Повторяющийся ID'});seen.add(item.id);const date=parseDate(item.date);if(!date)errors.push({line:i+1,message:'Некорректная дата'});item.date=date||item.date;}else if(!item.name||!item.responsibility)errors.push({line:i+1,message:'Нужны название и зона ответственности'});data.push(item);}if(type==='rows'&&data.length>600)errors.push({line:0,message:'Максимум 600 обращений'});return {data,errors};}
@@ -25,3 +25,26 @@ function exportCsv(){const headers=['Название','Тема','Место','
 async function analyze(){const button=$('#analyze');button.disabled=true;$('#progress').hidden=false;$('#progress-text').textContent='Отправляем набор на анализ…';$('#progress-bar').style.width='0%';try{const response=await fetch('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:state.rows,units:state.units})});const created=await response.json();if(!response.ok)throw Error(created.errors?.slice(0,3).map(e=>`Строка ${e.line}: ${e.message}`).join('; ')||created.error||'Ошибка загрузки');while(true){await new Promise(r=>setTimeout(r,1200));const poll=await fetch(`/api/jobs/${created.job_id}`);const job=await poll.json();if(job.status==='error')throw Error(job.error);$('#progress-text').textContent=`Обработано ${job.done} из ${job.total} обращений`;$('#progress-bar').style.width=`${Math.round(job.done/job.total*100)}%`;if(job.status==='complete'){state.data=job.result;state.filters={topic:'',building:'',from:'',to:''};save();renderDashboard();view('overview');toast('Анализ завершён');break;}}}catch(e){toast(e.message);$('#progress-text').textContent=`Ошибка: ${e.message}`;}finally{button.disabled=false;}}
 function init(){const saved=localStorage.getItem('unipulse_run');if(saved){try{state.data=JSON.parse(saved);if(!state.data?.items||!state.data?.cards)state.data=null;}catch(_){state.data=null;}}$('#today').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date());renderDashboard();document.querySelectorAll('.nav-item').forEach(btn=>btn.onclick=()=>view(btn.dataset.view));for(const id of ['new-analysis','empty-upload'])$("#"+id).onclick=()=>view('upload');$('#back-overview').onclick=()=>view('overview');$('#appeals-file').onchange=e=>loadFile('rows',e.target.files[0]);$('#units-file').onchange=e=>loadFile('units',e.target.files[0]);$('#analyze').onclick=analyze;$('#export-csv').onclick=exportCsv;for(const [id,key] of [['filter-topic','topic'],['filter-building','building'],['filter-from','from'],['filter-to','to']])$('#'+id).onchange=e=>{state.filters[key]=e.target.value;renderCards();};$('#clear-filters').onclick=()=>{state.filters={topic:'',building:'',from:'',to:''};renderDashboard();};}
 init();
+let installPrompt;
+const installButton = $('#install-app');
+const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+if (isIos && !isStandalone()) {
+  installButton.hidden = false;
+  installButton.onclick = () => toast('В Safari нажмите «Поделиться» → «На экран Домой»');
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  installButton.hidden = false;
+  installButton.onclick = async () => {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+  };
+});
+window.addEventListener('appinstalled', () => { installButton.hidden = true; installPrompt = null; });

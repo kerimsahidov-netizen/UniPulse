@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c2c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="UniPulse">
   <title>UniPulse — сигналы кампуса</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -13,17 +18,39 @@
       <a class="brand" href="#overview" aria-label="UniPulse — обзор"><span class="brand-mark">◉</span><span>uni<span class="brand-light">pulse</span><small>Сигналы кампуса</small></span></a>
       <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
       <nav>
-        <button class="nav-item active" data-view="overview"><span>▦</span> Обзор проблем</button>
-        <button class="nav-item" data-view="upload"><span>⇧</span> Новый анализ</button>
+        <button class="nav-item active" data-view="report"><span>✎</span> Сообщить</button>
+        <button class="nav-item" data-view="specialist"><span>▤</span> Специалист</button>
+        <button class="nav-item" data-view="overview"><span>▦</span> Аналитика</button>
       </nav>
+      <button class="install-button" id="install-app" hidden>Установить приложение</button>
       <div class="sidebar-bottom">
         <div class="demo-chip"><span class="pulse-dot"></span> Демонстрационный режим</div>
         <p>Только синтетические данные.<br>Выводы требуют проверки сотрудником.</p>
       </div>
     </aside>
     <main class="main">
-      <header class="topbar"><div class="breadcrumbs">Рабочее пространство <span>/</span> <b id="crumb">Обзор проблем</b></div><div class="topbar-right"><span class="header-date" id="today"></span><div class="avatar">УП</div></div></header>
-      <section id="overview" class="view active">
+      <header class="topbar"><div class="breadcrumbs">UniPulse <span>/</span> <b id="crumb">Сообщить о проблеме</b></div><div class="topbar-right"><span class="header-date" id="today"></span><div class="avatar">УП</div></div></header>
+      <section id="report" class="view active">
+        <div class="page-heading"><div><div class="eyebrow">ЗАЯВКА В КОРПУСЕ</div><h1>Сообщить о проблеме</h1><p>Опишите, что не работает. Специалист выбранного корпуса увидит заявку.</p></div></div>
+        <div class="report-layout">
+          <form id="report-form" class="panel report-form">
+            <h2>Новая заявка</h2>
+            <label>Я <select name="role" required><option value="">Выберите роль</option><option>Студент</option><option>Преподаватель</option></select></label>
+            <div class="report-place"><label>Корпус <input name="building" required maxlength="80" placeholder="Укажите корпус"></label><label>Аудитория <input name="room" required maxlength="80" placeholder="Укажите аудиторию"></label></div>
+            <label>Что случилось? <textarea name="text" required minlength="10" maxlength="2000" placeholder="В аудитории L03 не работает Wi-Fi. Подключиться к сети не получается."></textarea></label>
+            <button type="submit" class="button primary">Отправить специалисту →</button>
+            <p class="form-hint">Для демонстрации используйте вымышленные обращения без личных данных.</p>
+          </form>
+          <div class="panel report-side"><h2>Статус заявки</h2><p>После отправки вы получите номер. По нему можно проверить, взял ли специалист заявку в работу.</p><form id="lookup-form" class="lookup-row"><input id="lookup-id" placeholder="Например, UP-1234ABCD" required><button class="button secondary">Проверить</button></form><div id="lookup-result"></div></div>
+        </div>
+        <div id="report-success" class="validation ok" hidden></div>
+      </section>
+      <section id="specialist" class="view">
+        <div class="page-heading"><div><div class="eyebrow">РАБОТА В КОРПУСЕ</div><h1>Заявки специалиста</h1><p>Выберите свой корпус, посмотрите обращения и обновите статус после проверки.</p></div><button id="refresh-reports" class="button secondary">Обновить</button></div>
+        <div class="panel specialist-toolbar"><label>Корпус <select id="specialist-building"><option value="">Выберите корпус</option></select></label><span id="specialist-count"></span></div>
+        <div id="specialist-reports" class="cards"><div class="panel"><p>Выберите корпус, чтобы увидеть заявки.</p></div></div>
+      </section>
+      <section id="overview" class="view">
         <div class="page-heading"><div><div class="eyebrow">АНАЛИТИКА ОБРАЩЕНИЙ</div><h1>Пульс университета</h1><p>Повторяющиеся сигналы, которые стоит проверить в первую очередь.</p></div><button class="button primary" id="new-analysis">＋ Новый анализ</button></div>
         <div id="empty-state" class="empty-state"><div class="empty-visual"><span>⌁</span><i></i><i></i><i></i></div><h2>Пока нет загруженных обращений</h2><p>Загрузите два CSV-файла, чтобы увидеть темы, связанные сообщения и проверяемые карточки проблем.</p><button class="button primary" id="empty-upload">Загрузить данные <span>→</span></button><div class="sample-links"><a href="/samples/appeals_demo.csv" download>Пример обращений</a><a href="/samples/departments_demo.csv" download>Пример справочника</a></div></div>
         <div id="dashboard" hidden>
@@ -40,5 +67,6 @@
   </div>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
+  <script src="/reports.js"></script>
 </body>
 </html>

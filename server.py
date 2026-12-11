@@ -5,21 +5,87 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date
+from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 JOBS: dict[str, dict] = {}
 LOCK = threading.Lock()
 MAX_ROWS = 600
+REPORT_DB = ROOT / "reports.sqlite3"
+REPORT_STATUSES = ("Новая", "В работе", "Решена")
 TOPICS = ["Инфраструктура", "IT и связь", "Расписание", "Чистота", "Безопасность", "Питание", "Другое"]
+
+
+def report_connection():
+    connection = sqlite3.connect(REPORT_DB, timeout=5)
+    connection.row_factory = sqlite3.Row
+    connection.execute("""CREATE TABLE IF NOT EXISTS reports (
+        id TEXT PRIMARY KEY, role TEXT NOT NULL, building TEXT NOT NULL,
+        room TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""")
+    return connection
+
+
+def create_report(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise ValueError("Некорректная заявка")
+    role = str(payload.get("role", "")).strip()
+    building = str(payload.get("building", "")).strip()
+    room = str(payload.get("room", "")).strip()
+    description = str(payload.get("text", "")).strip()
+    if role not in ("Студент", "Преподаватель"):
+        raise ValueError("Выберите, кто отправляет заявку")
+    if not building or not room or len(building) > 80 or len(room) > 80:
+        raise ValueError("Укажите корпус и аудиторию (до 80 символов)")
+    if len(description) < 10 or len(description) > 2000:
+        raise ValueError("Опишите проблему: от 10 до 2000 символов")
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    report = {"id": "UP-" + secrets.token_hex(4).upper(), "role": role,
+              "building": building, "room": room, "text": description,
+              "status": "Новая", "created_at": now, "updated_at": now}
+    with closing(report_connection()) as connection, connection:
+        connection.execute("""INSERT INTO reports
+            (id, role, building, room, text, status, created_at, updated_at)
+            VALUES (:id, :role, :building, :room, :text, :status, :created_at, :updated_at)""", report)
+    return report
+
+
+def get_report(report_id: str) -> dict | None:
+    with closing(report_connection()) as connection:
+        row = connection.execute("SELECT * FROM reports WHERE id = ?", (report_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_reports(building: str) -> list[dict]:
+    with closing(report_connection()) as connection:
+        rows = connection.execute("SELECT * FROM reports WHERE building = ? ORDER BY created_at DESC LIMIT 200", (building,)).fetchall()
+    return [dict(row) for row in rows]
+
+
+def report_buildings() -> list[str]:
+    with closing(report_connection()) as connection:
+        rows = connection.execute("SELECT DISTINCT building FROM reports ORDER BY building").fetchall()
+    return [row[0] for row in rows]
+
+
+def update_report(report_id: str, status: str) -> dict | None:
+    if status not in REPORT_STATUSES:
+        raise ValueError("Некорректный статус")
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with closing(report_connection()) as connection, connection:
+        changed = connection.execute("UPDATE reports SET status = ?, updated_at = ? WHERE id = ?", (status, now, report_id)).rowcount
+    return get_report(report_id) if changed else None
 
 
 def load_env() -> None:
@@ -279,11 +345,28 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def read_payload(self, limit: int = 4_000_000) -> dict:
+        length = int(self.headers.get("Content-Length", 0))
+        if length < 1 or length > limit:
+            raise ValueError("Некорректный размер запроса")
+        return json.loads(self.rfile.read(length))
+
     def do_GET(self):
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
         if path == "/api/health":
             provider, key, _ = provider_settings()
             return self.send_json(200, {"ok": True, "provider": provider, "key_ready": bool(key)})
+        if path == "/api/report-buildings":
+            return self.send_json(200, {"buildings": report_buildings()})
+        if path == "/api/reports":
+            building = parse_qs(parsed.query).get("building", [""])[0].strip()
+            if not building:
+                return self.send_json(400, {"error": "Укажите корпус"})
+            return self.send_json(200, {"reports": list_reports(building)})
+        if path.startswith("/api/reports/"):
+            report = get_report(path.rsplit("/", 1)[-1])
+            return self.send_json(200 if report else 404, report or {"error": "Заявка не найдена"})
         if path.startswith("/api/jobs/"):
             job_id = path.rsplit("/", 1)[-1]
             with LOCK:
@@ -298,18 +381,35 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
-        names = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
+        names = {
+            "/": ("index.html", "text/html"),
+            "/app.js": ("app.js", "text/javascript"),
+            "/reports.js": ("reports.js", "text/javascript"),
+            "/style.css": ("style.css", "text/css"),
+            "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+            "/sw.js": ("sw.js", "text/javascript"),
+            "/icon-192.png": ("icon-192.png", "image/png"),
+            "/icon-512.png": ("icon-512.png", "image/png"),
+        }
         if path not in names:
             return self.send_error(404)
         filename, mime = names[path]
         body = (ROOT / "static" / filename).read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", f"{mime}; charset=utf-8")
+        self.send_header("Content-Type", mime if mime == "image/png" else f"{mime}; charset=utf-8")
+        if path == "/sw.js":
+            self.send_header("Service-Worker-Allowed", "/")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path == "/api/reports":
+            try:
+                report = create_report(self.read_payload(8_000))
+            except (ValueError, TypeError, json.JSONDecodeError) as error:
+                return self.send_json(400, {"error": str(error) or "Некорректная заявка"})
+            return self.send_json(201, report)
         if self.path != "/api/jobs":
             return self.send_error(404)
         length = int(self.headers.get("Content-Length", 0))
@@ -327,6 +427,17 @@ class Handler(BaseHTTPRequestHandler):
             JOBS[job_id] = {"status": "running", "done": 0, "total": len(rows)}
         threading.Thread(target=run_job, args=(job_id, rows, units), daemon=True).start()
         self.send_json(202, {"job_id": job_id})
+
+    def do_PATCH(self):
+        path = urlparse(self.path).path
+        if not path.startswith("/api/reports/"):
+            return self.send_error(404)
+        try:
+            payload = self.read_payload(1_000)
+            report = update_report(path.rsplit("/", 1)[-1], payload.get("status"))
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            return self.send_json(400, {"error": str(error) or "Некорректные данные"})
+        return self.send_json(200 if report else 404, report or {"error": "Заявка не найдена"})
 
 
 if __name__ == "__main__":
