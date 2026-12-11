@@ -5,12 +5,19 @@ import unittest
 import urllib.error
 import urllib.request
 import os
+from contextlib import closing
 from urllib.parse import quote
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 import server
+
+
+EXPECTED_BUILDINGS = [
+    "Главный корпус", "Третий корпус", "Четвертый корпус (старый главный)",
+    "Медицинский корпус", "Кампус",
+]
 
 
 class ReportFlowTests(unittest.TestCase):
@@ -86,6 +93,60 @@ class ReportFlowTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as error:
             self.request("/api/reports", "POST", {"role": "Студент", "building": "Другой корпус", "room": "203", "text": "Не работает проектор"})
         self.assertEqual(error.exception.code, 400)
+
+    def test_submit_and_filter_each_catalog_building(self):
+        self.assertEqual(self.request("/api/buildings")[1]["buildings"], EXPECTED_BUILDINGS)
+        self.request("/api/specialist/login", "POST", {"username": "specialist", "password": "test-secret"})
+        self.assertEqual(self.request("/api/report-buildings")[1]["buildings"], EXPECTED_BUILDINGS)
+        reports = {}
+        for building in EXPECTED_BUILDINGS:
+            status, report = self.request("/api/reports", "POST", {
+                "role": "Студент", "building": building, "room": "203", "text": "Не работает проектор",
+            })
+            self.assertEqual(status, 201)
+            reports[building] = report
+        for building, report in reports.items():
+            with self.subTest(building=building):
+                self.assertEqual(self.request("/api/reports?building=" + quote(building))[1]["reports"], [report])
+        self.assertEqual(self.request("/api/reports?legacy=1")[1]["reports"], [])
+
+    def test_legacy_reports_can_be_listed_and_updated_by_specialist(self):
+        payload = {"role": "Студент", "building": "Главный корпус", "room": "203", "text": "Не работает проектор"}
+        legacy = self.request("/api/reports", "POST", payload)[1]
+        current = self.request("/api/reports", "POST", payload)[1]
+        with closing(server.report_connection()) as connection, connection:
+            connection.execute("UPDATE reports SET building = ? WHERE id = ?", ("главный корпус", legacy["id"]))
+
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request("/api/reports?legacy=1")
+        self.assertEqual(error.exception.code, 401)
+        self.request("/api/specialist/login", "POST", {"username": "specialist", "password": "test-secret"})
+        self.assertEqual(self.request("/api/report-buildings")[1]["buildings"], EXPECTED_BUILDINGS)
+        archived = self.request("/api/reports?legacy=1")[1]["reports"]
+        self.assertEqual([(report["id"], report["building"]) for report in archived], [(legacy["id"], "главный корпус")])
+        self.assertEqual(self.request("/api/reports?building=" + quote(current["building"]))[1]["reports"], [current])
+        self.request(f'/api/reports/{legacy["id"]}', "PATCH", {"status": "Решена"})
+        self.assertEqual(self.request("/api/reports?legacy=1")[1]["reports"][0]["status"], "Решена")
+
+    def test_specialist_can_delete_new_and_resolved_reports(self):
+        reports = [self.request("/api/reports", "POST", {
+            "role": "Студент", "building": "Главный корпус", "room": "305",
+            "text": "В аудитории нет интернета",
+        })[1] for _ in range(2)]
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request(f'/api/reports/{reports[0]["id"]}', "DELETE")
+        self.assertEqual(error.exception.code, 401)
+        self.request("/api/specialist/login", "POST", {"username": "specialist", "password": "test-secret"})
+        self.request(f'/api/reports/{reports[1]["id"]}', "PATCH", {"status": "Решена"})
+        for report in reports:
+            self.assertEqual(self.request(f'/api/reports/{report["id"]}', "DELETE")[1], {"deleted": True, "id": report["id"]})
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.request(f'/api/reports/{report["id"]}')
+            self.assertEqual(error.exception.code, 404)
+        self.assertEqual(self.request("/api/reports?building=" + quote("Главный корпус"))[1]["reports"], [])
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request(f'/api/reports/{reports[0]["id"]}', "DELETE")
+        self.assertEqual(error.exception.code, 404)
 
 
 if __name__ == "__main__":

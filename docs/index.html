@@ -7,6 +7,8 @@
   <title>UniPulse — заявки по корпусам</title>
   <style>
     :root{font:16px/1.5 system-ui,Arial,sans-serif;color:#14243c;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer}[hidden]{display:none!important}header{background:#10213c;color:white;padding:18px max(20px,calc((100vw - 1060px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}header b{font-size:23px;letter-spacing:-1px}header small{font-size:11px;color:#b9c9e6}main{max-width:1060px;margin:auto;padding:30px 20px 70px}.tabs{display:flex;gap:8px;margin-bottom:28px}.tabs button{border:1px solid #d5deeb;background:white;color:#435575;border-radius:10px;padding:10px 16px;font-weight:700}.tabs button.active{background:#4566e6;color:#fff;border-color:#4566e6}.view{display:none}.view.active{display:block}h1{font-size:30px;line-height:1.2;margin:0 0 7px}h2{font-size:17px;margin:0 0 18px}.lead{color:#6b7b92;margin:0 0 24px}.note{background:#eaf0ff;border:1px solid #d4dffd;border-radius:10px;padding:12px 16px;color:#4c618e;font-size:13px;margin:0 0 22px}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.panel{background:#fff;border:1px solid #e0e7f0;border-radius:13px;padding:24px;box-shadow:0 8px 26px #14243c0a}.form{display:grid;gap:16px}.form label,.filter{display:grid;gap:6px;color:#566984;font-size:13px;font-weight:700}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}input,select,textarea{width:100%;border:1px solid #cdd8e8;border-radius:8px;padding:10px 12px;color:#1b2f4d;background:white}textarea{min-height:120px;resize:vertical}.primary,.secondary{border-radius:8px;padding:10px 15px;font-weight:700;border:1px solid #4566e6}.primary{color:white;background:#4566e6}.secondary{color:#4566e6;background:white}.form .primary{justify-self:start}.muted{color:#7d8ca0;font-size:13px}.result{margin-top:16px;border-top:1px solid #e1e7f1;padding-top:15px}.ticket{margin-top:12px}.ticket p{overflow-wrap:anywhere}.ticket-head{display:flex;align-items:center;gap:10px;justify-content:space-between}.tag{border-radius:6px;padding:3px 8px;background:#fff2dc;color:#9c691c;font-size:12px;font-weight:700}.tag.work{background:#eaf0ff;color:#4b63bb}.tag.done{background:#e4f6ed;color:#277650}.actions{display:flex;gap:8px;flex-wrap:wrap}.list{display:grid;gap:12px;margin-top:18px}.toolbar{display:flex;align-items:end;gap:12px}.toolbar .filter{min-width:220px}.login-panel{max-width:430px}.board-head{display:flex;justify-content:space-between;align-items:start;gap:12px}#message{position:fixed;bottom:20px;right:20px;background:#14243c;color:white;border-radius:8px;padding:11px 15px;box-shadow:0 8px 25px #14243c33}#message[hidden]{display:none}@media(max-width:700px){header{padding:14px 18px}.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}main{padding:23px 15px 50px}h1{font-size:25px}.panel{padding:18px}.tabs button{flex:1;padding:10px 7px}.toolbar{display:block}.toolbar .filter{min-width:0}.form .primary{width:100%}}
+    #legacy-reports[aria-pressed=true]{color:white;background:#4566e6}
+    .report-group{display:grid;gap:10px;margin-bottom:22px}.report-group-head{background:#f8faff;border-color:#cdd9f5}.report-group-head h2{margin:3px 0 6px}.report-group-head p{margin:5px 0;color:#52637d;font-size:13px}.report-group-head small{color:#526bd0;font-weight:800;letter-spacing:.07em}.delete-report{color:#a63d42;border-color:#d8a6a8}.group-note{color:#63748a;font-size:13px}
   </style>
 </head>
 <body>
@@ -21,29 +23,320 @@
       </div>
       <div id="success" class="note" style="margin-top:18px" hidden></div>
     </section>
-    <section id="specialist" class="view"><div id="specialist-login"><h1>Вход для специалиста</h1><p class="lead">Панель заявок открывается после ввода логина и пароля.</p><form id="login-form" class="panel form login-panel"><h2>Учётная запись специалиста</h2><label>Логин<input name="username" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Войти</button><small class="muted">Демо-доступ: specialist / demo2026</small></form></div><div id="specialist-board" hidden><div class="board-head"><div><h1>Заявки специалиста</h1><p class="lead">Выберите корпус и обновляйте статусы после проверки и ремонта.</p></div><button id="logout" class="secondary">Выйти</button></div><div class="panel toolbar"><label class="filter">Корпус<select id="building-filter"></select></label><button id="refresh" class="secondary">Обновить</button><span id="count" class="muted"></span></div><div id="tickets" class="list"></div></div></section>
+    <section id="specialist" class="view">
+      <div id="specialist-login"><h1>Вход для специалиста</h1><p class="lead">Панель заявок открывается после ввода логина и пароля.</p><form id="login-form" class="panel form login-panel"><h2>Учётная запись специалиста</h2><label>Логин<input name="username" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Войти</button><small class="muted">Демо-доступ: specialist / demo2026</small></form></div>
+      <div id="specialist-board" hidden>
+        <div class="board-head"><div><h1>Заявки специалиста</h1><p class="lead">Выберите корпус и обновляйте статусы после проверки и ремонта.</p></div><button id="logout" class="secondary">Выйти</button></div>
+        <div class="panel toolbar">
+          <label class="filter">Корпус<select id="building-filter"></select></label>
+          <button id="legacy-reports" class="secondary" aria-pressed="false">Старые заявки</button>
+          <button id="refresh" class="secondary">Обновить</button>
+          <span id="count" class="muted"></span>
+        </div>
+        <div id="tickets" class="list"></div>
+      </div>
+    </section>
   </main>
   <div id="message" hidden role="status"></div>
   <script>
     const KEY='unipulse_pages_tickets_v1';
     const BUILDINGS=['Главный корпус','Третий корпус','Четвертый корпус (старый главный)','Медицинский корпус','Кампус'];
     const $=selector=>document.querySelector(selector);
+    const buildingFilter = $('#building-filter');
+    const legacyButton = $('#legacy-reports');
+    let displayedLookupId;
+    let renderedSnapshot;
     const clean=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-    const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
+    function readSnapshot() {
+      try {
+        const source = localStorage.getItem(KEY) || '[]';
+        return {source, items: JSON.parse(source)};
+      } catch {
+        return {items: []};
+      }
+    }
+    const read = () => readSnapshot().items;
     const write=items=>localStorage.setItem(KEY,JSON.stringify(items));
     function toast(value){const box=$('#message');box.textContent=value;box.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>box.hidden=true,3200)}
     function badge(status){return `<span class="tag ${status==='Решена'?'done':status==='В работе'?'work':''}">${clean(status)}</span>`}
-    function lookup(id){const item=read().find(ticket=>ticket.id===id);$('#lookup-result').innerHTML=item?`<div class="result"><b>${clean(item.id)}</b> ${badge(item.status)}<p>${clean(item.building)}, аудитория ${clean(item.room)}</p><p>${clean(item.text)}</p></div>`:'<p class="muted">Заявка не найдена в этом браузере.</p>'}
-    function render(){const items=read(),select=$('#building-filter'),visible=items.filter(item=>item.building===select.value).reverse();$('#count').textContent=select.value?`${visible.length} заявок`:'';$('#tickets').innerHTML=!select.value?'<div class="panel muted">Выберите корпус.</div>':visible.length?visible.map(item=>`<article class="panel ticket"><div class="ticket-head"><b>${clean(item.id)}</b>${badge(item.status)}</div><p class="muted">${clean(item.role)} · аудитория ${clean(item.room)}</p><p>${clean(item.text)}</p><div class="actions"><button class="secondary" data-id="${clean(item.id)}" data-status="В работе" ${item.status==='В работе'?'disabled':''}>Взять в работу</button><button class="primary" data-id="${clean(item.id)}" data-status="Решена" ${item.status==='Решена'?'disabled':''}>Отметить решённой</button></div></article>`).join(''):'<div class="panel muted">Заявок пока нет.</div>'}
-    for(const select of [$('#report-building'),$('#building-filter')])select.innerHTML='<option value="">Выберите корпус</option>'+BUILDINGS.map(value=>`<option value="${clean(value)}">${clean(value)}</option>`).join('');
+    function countLabel(count,one,few,many){if(count%100>=11&&count%100<=14)return many;if(count%10===1)return one;if(count%10>=2&&count%10<=4)return few;return many}
+    function lookup(id) {
+      const item = read().find(ticket => ticket.id === id);
+      displayedLookupId = item?.id;
+      $('#lookup-result').innerHTML = item
+        ? `<div class="result"><b>${clean(item.id)}</b> ${badge(item.status)}<p>${clean(item.building)}, аудитория ${clean(item.room)}</p><p>${clean(item.text)}</p></div>`
+        : '<p class="muted">Заявка не найдена в этом браузере.</p>';
+    }
+
+    function createTicketId(items) {
+      const existing = new Set(items.map(item => item.id));
+      let id;
+      do {
+        const suffix = Math.floor(Math.random() * 0x100000000).toString(16).padStart(8, '0').toUpperCase();
+        id = 'UP-' + suffix;
+      } while (existing.has(id));
+      return id;
+    }
+
+    function findTicketIndex(current, snapshot, sourceIndex) {
+      if (current.source === snapshot.source) return sourceIndex;
+      const selected = snapshot.items[sourceIndex];
+      const matches = item => item.id === selected.id && item.created_at === selected.created_at &&
+        item.building === selected.building && item.room === selected.room &&
+        item.role === selected.role && item.text === selected.text;
+      if (snapshot.items.some((item, index) => index !== sourceIndex && matches(item))) return -1;
+      const index = current.items.findIndex(matches);
+      return current.items.some((item, other) => other !== index && matches(item)) ? -1 : index;
+    }
+
+    const REPORT_GROUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+    const NETWORK_TOPIC = 'Сеть и доступ к UComplex';
+    const REPORT_TOPICS = [
+      [NETWORK_TOPIC, /^(?:wi[-‐‑–]?fi|вай[-‐‑–]?фа(?:й|я|ю|ем|е)|интернет(?:а|у|ом|е)?|сет(?:ь|и|ью|ей|ям|ями|ях)|ucomplex|юкомплекс)$/u],
+      ['Проектор', /^проектор(?:а|у|ом|е|ы|ов|ам|ами|ах)?$/u],
+      ['Освещение', /^(?:освещени(?:е|я|ю|ем|и)|ламп(?:а|ы|е|у|ой|ам|ами|ах)?|свет(?:а|у|ом|е)?)$/u],
+      ['Температура', /^(?:отоплени(?:е|я|ю|ем|и)|кондиционер(?:а|у|ом|е|ы|ов|ам|ами|ах)?|холодно|жарко)$/u],
+      ['Вода и сантехника', /^(?:вод(?:а|ы|е|у|ой)|кран(?:а|у|ом|е|ы|ов|ам|ами|ах)?|туалет(?:а|у|ом|е|ы|ов|ам|ами|ах)?|сануз(?:ел|ла|лу|лом|ле|лы|лов|лам|лами|лах))$/u],
+      ['Лифт', /^лифт(?:а|у|ом|е|ы|ов|ам|ами|ах)?$/u],
+    ];
+
+    // Every clause must describe campus network or UComplex access symptoms.
+    const NETWORK_SYMPTOMS = [
+      /^(?:нет|пропал[аи]?|не работает) (?:wi[-‐‑–]?fi|вай[-‐‑–]?фа[йя]|интернет[а]?|(?:беспроводной )?сет[ьи])$/u,
+      /^(?:wi[-‐‑–]?fi|вай[-‐‑–]?фай|интернет|(?:беспроводная )?сеть) (?:не работает|пропал[аи]?)$/u,
+      /^(?:подключиться к (?:сети|интернету|wi[-‐‑–]?fi) не (?:получается|удается)|не (?:удается|получается) подключиться к (?:сети|интернету|wi[-‐‑–]?fi))$/u,
+      /^(?:(?:с компьютера|на компьютере) )?(?:(?:(?:я|мы) )?не (?:могу|можем|смог(?:ла|ли)?|удается|удалось|получается|получилось) (?:открыть|(?:зайти|войти) в) (?:ucomplex|юкомплекс)|(?:ucomplex|юкомплекс) не открывается|не открывается (?:ucomplex|юкомплекс))(?: с компьютера| на компьютере)?$/u,
+    ];
+    const PROJECTOR_POWER_FAILURE = /^(?:проектор не включается|не включается проектор)$/u;
+    const CEILING_LEAK = /^(?:(?:из|с) потолка (?:(?:капает|течет|льется) вода|вода (?:капает|течет|льется))|вода (?:капает|течет|льется) (?:из|с) потолка)(?: на (?:парт[ыу]|стол[ы]?|пол))?$/u;
+    const REPORT_LOCATION = /(^|[^\p{L}\p{N}-])(?:в )?(?:(?:аудитори[яию]|кабинет[ае]?|комнат[аеыу]|ауд|каб) +|(?:ауд|каб)\. *)(?:№ *)?((?=[\p{L}\p{N}./‐‑–-]*\d)[\p{L}\p{N}‐‑–-]+(?:[./][\p{L}\p{N}‐‑–-]+)*)(?![\p{L}\p{N}‐‑–-])/gu;
+    const UNSPECIFIED_LOCATION = /(^| )в (?:аудитории|кабинете|комнате)(?=$|[ ,.!\n;…])/gu;
+    const BUILDING_REFERENCE = /(?:^|[^\p{L}\p{N}])(?:корпус(?:а|е|ом)?|кампус(?:а|е|ом)?)(?=$|[^\p{L}\p{N}])/u;
+    const BUILDING_NAMES = new Map([
+      ['главный корпус', /(^|[^\p{L}\p{N}-])(?:в )?(?<!старый |старом |старого )главн(?:ый|ом|ого) корпус(?:е|а)?(?=$|[^\p{L}\p{N}-])/gu],
+      ['третий корпус', /(^|[^\p{L}\p{N}-])(?:в )?трет(?:ий|ьем|ьего) корпус(?:е|а)?(?=$|[^\p{L}\p{N}-])/gu],
+      ['четвертый корпус (старый главный)', /(^|[^\p{L}\p{N}-])(?:в )?(?:(?:четверт(?:ый|ом|ого) корпус(?:е|а)?)(?: \(старый главный\))?|стар(?:ый|ом|ого) главн(?:ый|ом|ого) корпус(?:е|а)?)(?=$|[^\p{L}\p{N}-])/gu],
+      ['медицинский корпус', /(^|[^\p{L}\p{N}-])(?:в )?медицинск(?:ий|ом|ого) корпус(?:е|а)?(?=$|[^\p{L}\p{N}-])/gu],
+      ['кампус', /(^|[^\p{L}\p{N}-])(?:в )?кампус(?:е|а)?(?=$|[^\p{L}\p{N}-])/gu],
+    ]);
+
+    const REPORT_FAILURE = /^(?:слома\p{L}*|полом\p{L}*|неисправ\p{L}*|пропал\p{L}*|перегор\p{L}*|протеч\p{L}*|подтека\p{L}*|засор\p{L}*|трещин\p{L}*|застрял\p{L}*|мерца\p{L}*|холодно|жарко)$/u;
+    const REPORT_OPERATION = /^(?:работа\p{L}*|включа\p{L}*|запуска\p{L}*|открыва\p{L}*|подключа\p{L}*|показыва\p{L}*|гор\p{L}*|слива\p{L}*|уход\p{L}*|едет)$/u;
+    const SPECIFIC_REPORT_SUBJECT = /^(?:экран|телевизор|компьютер|монитор|клавиатур|розетк|выключател|двер|окн|окон|потол|стен|труб|батаре|электропитани|трещин|протеч|засор)\p{L}*$/u;
+    const NUMBERED_ROOM = /^(?:\p{L}{1,3}-?)?\d{1,5}\p{L}?(?:[-./](?:\p{L}{1,3}-?)?\d{1,5}\p{L}?)*$/u;
+    const NAMED_ROOM_MENTIONS = new Map([
+      ['актовом зале', 'актовый зал'],
+      ['библиотеке', 'библиотека'],
+      ['гардеробе', 'гардероб'],
+      ['конференц-зале', 'конференц-зал'],
+      ['спортзале', 'спортзал'],
+      ['спортивном зале', 'спортивный зал'],
+      ['столовой', 'столовая'],
+    ]);
+    const NAMED_ROOMS = new Set(NAMED_ROOM_MENTIONS.values());
+    const namedRoomPattern = [...NAMED_ROOM_MENTIONS.keys()].join('|');
+    const NAMED_ROOM_LOCATION = new RegExp(
+      String.raw`(^|[^\p{L}\p{N}-])в (${namedRoomPattern})(?=$|[^\p{L}\p{N}-])`, 'gu'
+    );
+
+    function reportWords(text) {
+      return text.match(/[\p{L}\p{N}]+(?:[-‐‑–][\p{L}\p{N}]+)*/gu) ?? [];
+    }
+
+    function namesSpecificFailure(clause) {
+      const words = reportWords(clause);
+      if (words.includes('ничего')) return false;
+      const namesSubject = words.some(word => SPECIFIC_REPORT_SUBJECT.test(word) ||
+        REPORT_TOPICS.some(([, pattern]) => pattern.test(word)));
+      return namesSubject && (words.some((word, index) => REPORT_FAILURE.test(word) || word === 'нет' ||
+        (word === 'не' && REPORT_OPERATION.test(words[index + 1] ?? ''))) ||
+        /(?:течет|льется) (?:вода )?(?:на пол|по полу)/u.test(clause));
+    }
+
+    function classifyReport(description, building, room) {
+      const text = String(description ?? '').trim();
+      const wording = text.toLocaleLowerCase('ru-RU').replace(/ё/gu, 'е').replace(/[‐‑–]/gu, '-').replace(/[^\S\n]+/gu, ' ');
+      const normalized = wording.replace(/\s+/gu, ' ').replace(/[.!…]+$/u, '').trimEnd();
+      const tokens = reportWords(normalized);
+      const topics = REPORT_TOPICS.filter(([, pattern]) => tokens.some(token => pattern.test(token)));
+      const topic = topics.length === 1 ? topics[0][0] : 'Другое';
+
+      if (topics.length > 1) return {topic};
+      if ([...wording.matchAll(REPORT_LOCATION)].some(([, , mentionedRoom]) => reportRoomKey(mentionedRoom) !== room)) {
+        return {topic};
+      }
+      if ([...wording.matchAll(NAMED_ROOM_LOCATION)].some(([, , mentionedRoom]) => NAMED_ROOM_MENTIONS.get(mentionedRoom) !== room)) {
+        return {topic};
+      }
+      const buildingName = BUILDING_NAMES.get(building);
+      const place = wording.replace(REPORT_LOCATION, '$1').replace(NAMED_ROOM_LOCATION, '$1')
+        .replace(UNSPECIFIED_LOCATION, '$1');
+      const details = buildingName ? place.replace(buildingName, '$1') : place;
+      if (BUILDING_REFERENCE.test(details)) return {topic};
+      const symptom = details.replace(/\s+/gu, ' ').replace(/[.!…]+$/u, '').trim();
+      const clauseBoundary = topic === NETWORK_TOPIC ? /[:,.!;…\n]+/u : /[,.!;…\n]+/u;
+      const clauses = details.split(clauseBoundary).map(clause => clause.replace(/\s+/gu, ' ').trim()).filter(Boolean);
+      if (topic === NETWORK_TOPIC) {
+        if (clauses.length && clauses.every(clause => NETWORK_SYMPTOMS.some(pattern => pattern.test(clause)))) {
+          return {topic, issueKey: 'network-outage', evidence: 'Сообщения о потере доступа к сети или UComplex'};
+        }
+        return {topic};
+      }
+      if (topic === 'Проектор' && PROJECTOR_POWER_FAILURE.test(symptom)) {
+        return {topic, issueKey: 'projector-power', evidence: 'Сообщения о том, что проектор не включается'};
+      }
+      if (topic === 'Вода и сантехника' && CEILING_LEAK.test(symptom)) {
+        return {topic, issueKey: 'ceiling-leak', evidence: 'Сообщения о воде, капающей или текущей с потолка'};
+      }
+
+      if (text.length >= 10 && clauses.some(namesSpecificFailure)) {
+        const compact = text.replace(/\s+/gu, ' ');
+        const excerpt = compact.length > 120 ? compact.slice(0, 120) + '…' : compact;
+        return {topic, issueKey: ['text', normalized], evidence: `Совпадает описание «${excerpt}»`};
+      }
+      return {topic};
+    }
+
+    function reportRoomKey(value) {
+      const room = String(value ?? '').trim().toLocaleLowerCase('ru-RU').replace(/\s+/gu, ' ')
+        .replace(/ё/gu, 'е').replace(/[‐‑–]/gu, '-')
+        .replace(/^(?:(?:аудитория|кабинет|комната|ауд|каб) +|(?:ауд|каб)\. *)/u, '')
+        .replace(/^№ */u, '').replace(/[.!?…]+$/u, '').trim();
+      return NUMBERED_ROOM.test(room) || NAMED_ROOMS.has(room) ? room : '';
+    }
+
+    function groupReports(reports) {
+      const groups = [];
+      const latestGroups = new Map();
+      const ordered = reports.map(report => ({report, time: Date.parse(report.created_at)}))
+        .sort((a, b) => (b.time || 0) - (a.time || 0));
+      for (const {report, time} of ordered) {
+        const building = String(report.building ?? '').trim().toLocaleLowerCase('ru-RU');
+        const room = reportRoomKey(report.room);
+        const {topic, issueKey, evidence} = classifyReport(report.text, building, room);
+        const key = issueKey && building && room && Number.isFinite(time)
+          ? JSON.stringify([building, room, topic, issueKey])
+          : null;
+        let group = latestGroups.get(key);
+        if (!group || group.latestTime - time > REPORT_GROUP_WINDOW_MS) {
+          group = {topic, evidence, latestTime: time, reports: []};
+          groups.push(group);
+          if (key !== null) latestGroups.set(key, group);
+        }
+        group.reports.push(report);
+      }
+      return groups.sort((a, b) => b.reports.length - a.reports.length);
+    }
+
+    function renderTicket(item, legacy, row) {
+      const created = new Date(Date.parse(item.created_at));
+      const date = Number.isFinite(created.getTime()) ? ` · ${created.toLocaleString('ru-RU')}` : '';
+      return `<article class="panel ticket">
+        <div class="ticket-head"><b>${clean(item.id)}</b>${badge(item.status)}</div>
+        <p class="muted">${clean(item.role)} · ${legacy ? clean(item.building) + ' · ' : ''}аудитория ${clean(item.room)}${date}</p>
+        <p>${clean(item.text)}</p>
+        <div class="actions"><button class="secondary" data-ticket-row="${row}" data-status="В работе" ${item.status === 'В работе' ? 'disabled' : ''}>Взять в работу</button><button class="primary" data-ticket-row="${row}" data-status="Решена" ${item.status === 'Решена' ? 'disabled' : ''}>Отметить решённой</button><button class="secondary delete-report" data-ticket-row="${row}" data-delete-id="${clean(item.id)}">Удалить заявку</button></div>
+      </article>`;
+    }
+
+    function renderGroup(group, legacy, positions) {
+      const first = group.reports[0];
+      const multiple = group.reports.length > 1;
+      const basis = multiple
+        ? 'Совпадают корпус и аудитория. Сообщения поступили в течение суток. Связь требует проверки.'
+        : 'Пока нет достаточных оснований объединять с другими обращениями.';
+      return `<section class="report-group"><div class="panel report-group-head">
+        <small>${multiple ? 'ВОЗМОЖНАЯ ОБЩАЯ ПРОБЛЕМА' : 'ОТДЕЛЬНОЕ ОБРАЩЕНИЕ'}</small><h2>${clean(group.topic)}</h2>
+        <p><b>${group.reports.length} ${countLabel(group.reports.length, 'обращение', 'обращения', 'обращений')}</b> · ${clean(first.building)}, аудитория ${clean(first.room)}</p>
+        ${multiple ? `<p><b>Общий признак:</b> ${clean(group.evidence)}</p>` : ''}
+        <p>${basis}</p><p><b>Исходные ID:</b> ${group.reports.map(item => clean(item.id)).join(', ')}</p>
+        <p><b>Рекомендация:</b> Проверить ситуацию на месте и подтвердить причину перед закрытием заявок.</p>
+      </div>${group.reports.map(item => renderTicket(item, legacy, positions.get(item))).join('')}</section>`;
+    }
+    function render() {
+      renderedSnapshot = undefined;
+      const building = buildingFilter.value;
+      const legacy = legacyButton.getAttribute('aria-pressed') === 'true';
+      if (!building && !legacy) {
+        $('#count').textContent = '';
+        $('#tickets').innerHTML = '<div class="panel muted">Выберите корпус.</div>';
+        return;
+      }
+      renderedSnapshot = readSnapshot();
+      const {items} = renderedSnapshot;
+      const positions = new Map(items.map((item, index) => [item, index]));
+      const visible = legacy
+        ? items.filter(item => !BUILDINGS.includes(item.building))
+        : items.filter(item => item.building === building);
+      const emptyMessage = legacy ? 'Старых заявок нет.' : 'Заявок пока нет.';
+      $('#count').textContent = `${visible.length} ${countLabel(visible.length,'заявка','заявки','заявок')}`;
+      $('#tickets').innerHTML = visible.length ? `<p class="group-note">Возможные группы по месту и теме. Специалист проверяет связь между сообщениями.</p>${groupReports(visible.reverse()).map(group => renderGroup(group, legacy, positions)).join('')}` : `<div class="panel muted">${emptyMessage}</div>`;
+    }
+    for(const select of [$('#report-building'),buildingFilter])select.innerHTML='<option value="">Выберите корпус</option>'+BUILDINGS.map(value=>`<option value="${clean(value)}">${clean(value)}</option>`).join('');
     function showSpecialist(){const active=sessionStorage.getItem('unipulse_specialist_demo')==='yes';$('#specialist-login').hidden=active;$('#specialist-board').hidden=!active;if(active)render()}
     document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===button));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===button.dataset.tab));if(button.dataset.tab==='specialist')showSpecialist()});
     $('#login-form').onsubmit=event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget));if(values.username==='specialist'&&values.password==='demo2026'){sessionStorage.setItem('unipulse_specialist_demo','yes');event.currentTarget.reset();showSpecialist();toast('Вход выполнен')}else toast('Неверный логин или пароль')};
     $('#logout').onclick=()=>{sessionStorage.removeItem('unipulse_specialist_demo');showSpecialist();toast('Вы вышли из панели')};
-    $('#new-ticket').onsubmit=event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget));const item={id:'UP-'+Math.random().toString(16).slice(2,10).toUpperCase(),...values,status:'Новая'};write([...read(),item]);$('#ticket-id').value=item.id;$('#success').hidden=false;$('#success').innerHTML=`Заявка <b>${clean(item.id)}</b> отправлена специалисту корпуса ${clean(item.building)}. Сохраните номер.`;event.currentTarget.reset();toast('Заявка создана')};
+    $('#new-ticket').onsubmit = event => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      const items = read();
+      const item = {...values, id: createTicketId(items), status: 'Новая', created_at: new Date().toISOString()};
+      write([...items, item]);
+      $('#ticket-id').value = item.id;
+      $('#success').hidden = false;
+      $('#success').innerHTML = `Заявка <b>${clean(item.id)}</b> отправлена специалисту корпуса ${clean(item.building)}. Сохраните номер.`;
+      event.currentTarget.reset();
+      toast('Заявка создана');
+    };
     $('#lookup').onsubmit=event=>{event.preventDefault();lookup($('#ticket-id').value.trim().toUpperCase())};
-    $('#building-filter').onchange=render;$('#refresh').onclick=render;
-    $('#tickets').onclick=event=>{if(sessionStorage.getItem('unipulse_specialist_demo')!=='yes')return;const button=event.target.closest('button[data-id]');if(!button)return;const items=read(),item=items.find(x=>x.id===button.dataset.id);if(!item)return;item.status=button.dataset.status;write(items);render();toast('Статус обновлён')};
+    buildingFilter.onchange = () => {
+      legacyButton.setAttribute('aria-pressed', 'false');
+      render();
+    };
+    legacyButton.onclick = () => {
+      const legacy = legacyButton.getAttribute('aria-pressed') !== 'true';
+      legacyButton.setAttribute('aria-pressed', String(legacy));
+      buildingFilter.value = '';
+      render();
+    };
+    $('#refresh').onclick=render;
+    $('#tickets').onclick = event => {
+      if (sessionStorage.getItem('unipulse_specialist_demo') !== 'yes') return;
+      const button = event.target.closest('button[data-ticket-row]');
+      if (!button) return;
+      const {deleteId, ticketRow, status} = button.dataset;
+      const snapshot = renderedSnapshot;
+      const row = Number(ticketRow);
+      if (!snapshot?.items[row]) return;
+      if (deleteId && !confirm(`Удалить заявку ${deleteId}? Это действие нельзя отменить.`)) return;
+      const current = readSnapshot();
+      const index = findTicketIndex(current, snapshot, row);
+      if (index < 0) {
+        if (deleteId && displayedLookupId === deleteId) lookup(deleteId);
+        render();
+        toast('Не удалось найти выбранную заявку. Список обновлён.');
+        return;
+      }
+      const {items} = current;
+      if (deleteId) {
+        items.splice(index, 1);
+        try {
+          write(items);
+        } catch {
+          toast('Не удалось удалить заявку. Попробуйте ещё раз.');
+          return;
+        }
+        if (displayedLookupId === deleteId) lookup(deleteId);
+        render();
+        toast('Заявка удалена');
+        return;
+      }
+      items[index].status = status;
+      write(items);
+      render();
+      toast('Статус обновлён');
+    };
   </script>
 </body>
 </html>

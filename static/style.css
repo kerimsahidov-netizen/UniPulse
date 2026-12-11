@@ -33,6 +33,7 @@
 .report-form input:focus,.report-form select:focus,.report-form textarea:focus,.lookup-row input:focus,.specialist-toolbar select:focus{border-color:#5a76e8;box-shadow:0 0 0 3px #5a76e822}
 .report-place{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .report-form .button{justify-self:start}
+#retry-report-buildings[hidden]{display:none}
 .form-hint{margin:0!important;color:#9aa6b5!important;font-size:11px!important}
 .lookup-row{display:flex;gap:8px;margin-top:18px}
 .lookup-row input{min-width:0}
@@ -43,12 +44,21 @@
 .specialist-toolbar{display:flex;align-items:end;gap:18px}
 .specialist-toolbar label{min-width:240px}
 .specialist-toolbar span{font-size:12px;color:#7a8aa0;font-weight:700;padding-bottom:11px}
+#legacy-reports[aria-pressed=true]{color:#3556d6;background:#eef2ff;border-color:#9bb0d0}
 .specialist-report{margin-bottom:0}
 .specialist-report-top{display:flex;align-items:center;gap:10px}
 .specialist-report-top b{font-size:13px}
 .specialist-report .report-meta{color:#8e9bac;font-size:11px;margin:9px 0}
 .specialist-report>p:last-of-type{overflow-wrap:anywhere;color:#334660;font-size:13px}
 .specialist-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.report-group{display:grid;gap:10px;margin-bottom:20px}
+.report-group-head{display:grid;grid-template-columns:1fr auto;gap:5px 16px;border-color:#cdd9f5;background:#f8faff}
+.report-group-head small{color:#526bd0;font-size:10px;font-weight:800;letter-spacing:.08em}
+.report-group-head h3{margin:3px 0 0;font-size:17px;color:#243750}
+.report-group-head strong{color:#3556d6;font-size:13px}
+.report-group-head p{grid-column:1/-1;margin:2px 0;color:#52637d;font-size:12px;line-height:1.55}
+.report-group-note{margin:0 0 14px;color:#63748a;font-size:12px}
+.delete-report{color:#a63d42;border-color:#d8a6a8}
 @media(max-width:900px){.report-layout{grid-template-columns:1fr}}
 @media(max-width:680px){.sidebar nav{gap:4px}.nav-item{min-width:0;flex:1;padding:5px 3px;font-size:10px}.report-place{grid-template-columns:1fr}.lookup-row{flex-direction:column}.specialist-toolbar{align-items:stretch;flex-direction:column;gap:6px}.specialist-toolbar label{min-width:0}.specialist-toolbar span{padding:0}.specialist-actions .button{flex:1;white-space:normal}.report-form .button{width:100%}}
 .specialist-login-form{max-width:430px;display:grid;gap:15px}

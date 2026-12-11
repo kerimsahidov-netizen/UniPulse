@@ -75,12 +75,21 @@ def get_report(report_id: str) -> dict | None:
 
 def list_reports(building: str) -> list[dict]:
     with closing(report_connection()) as connection:
-        rows = connection.execute("SELECT * FROM reports WHERE building = ? ORDER BY created_at DESC LIMIT 200", (building,)).fetchall()
+        rows = connection.execute("SELECT * FROM reports WHERE building = ? ORDER BY created_at DESC", (building,)).fetchall()
     return [dict(row) for row in rows]
 
 
 def report_buildings() -> list[str]:
     return list(BUILDINGS)
+
+
+def list_legacy_reports() -> list[dict]:
+    placeholders = ", ".join("?" for _ in BUILDINGS)
+    with closing(report_connection()) as connection:
+        rows = connection.execute(
+            f"SELECT * FROM reports WHERE building NOT IN ({placeholders}) ORDER BY created_at DESC", BUILDINGS
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def update_report(report_id: str, status: str) -> dict | None:
@@ -90,6 +99,11 @@ def update_report(report_id: str, status: str) -> dict | None:
     with closing(report_connection()) as connection, connection:
         changed = connection.execute("UPDATE reports SET status = ?, updated_at = ? WHERE id = ?", (status, now, report_id)).rowcount
     return get_report(report_id) if changed else None
+
+
+def delete_report(report_id: str) -> bool:
+    with closing(report_connection()) as connection, connection:
+        return bool(connection.execute("DELETE FROM reports WHERE id = ?", (report_id,)).rowcount)
 
 
 def load_env() -> None:
@@ -396,7 +410,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/reports":
             if not self.specialist_required():
                 return
-            building = parse_qs(parsed.query).get("building", [""])[0].strip()
+            query = parse_qs(parsed.query)
+            if query.get("legacy") == ["1"]:
+                return self.send_json(200, {"reports": list_legacy_reports()})
+            building = query.get("building", [""])[0].strip()
             if not building:
                 return self.send_json(400, {"error": "Укажите корпус"})
             return self.send_json(200, {"reports": list_reports(building)})
@@ -496,6 +513,16 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             return self.send_json(400, {"error": str(error) or "Некорректные данные"})
         return self.send_json(200 if report else 404, report or {"error": "Заявка не найдена"})
+
+    def do_DELETE(self):
+        path = urlparse(self.path).path
+        if not path.startswith("/api/reports/") or not path.rsplit("/", 1)[-1]:
+            return self.send_error(404)
+        if not self.specialist_required():
+            return
+        report_id = path.rsplit("/", 1)[-1]
+        deleted = delete_report(report_id)
+        return self.send_json(200 if deleted else 404, {"deleted": True, "id": report_id} if deleted else {"error": "Заявка не найдена"})
 
 
 if __name__ == "__main__":
