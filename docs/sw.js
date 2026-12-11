@@ -1,4 +1,4 @@
-const CACHE = 'unipulse-pages-shell-v2';
+const CACHE = 'unipulse-pages-shell-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'pages-analysis.js', 'reports.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'appeals_demo.csv', 'departments_demo.csv'];
 

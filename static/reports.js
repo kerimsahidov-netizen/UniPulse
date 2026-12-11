@@ -148,7 +148,7 @@ const NETWORK_SYMPTOMS = [
   /^(?:нет|пропал[аи]?|не работает) (?:wi[-‐‑–]?fi|вай[-‐‑–]?фа[йя]|интернет[а]?|(?:беспроводной )?сет[ьи])$/u,
   /^(?:wi[-‐‑–]?fi|вай[-‐‑–]?фай|интернет|(?:беспроводная )?сеть) (?:не работает|пропал[аи]?)$/u,
   /^(?:подключиться к (?:сети|интернету|wi[-‐‑–]?fi) не (?:получается|удается)|не (?:удается|получается) подключиться к (?:сети|интернету|wi[-‐‑–]?fi))$/u,
-  /^(?:(?:с компьютера|на компьютере) )?(?:(?:(?:я|мы) )?не (?:могу|можем|смог(?:ла|ли)?|удается|удалось|получается|получилось) (?:открыть|(?:зайти|войти) в) (?:ucomplex|юкомплекс)|(?:ucomplex|юкомплекс) не открывается|не открывается (?:ucomplex|юкомплекс))(?: с компьютера| на компьютере)?$/u,
+  /^(?:(?:с компьютера|на компьютере) )?(?:(?:(?:я|мы) )?не (?:могу|можем|смог(?:ла|ли)?|удается|удалось|получается|получилось) открыть (?:ucomplex|юкомплекс)|(?:ucomplex|юкомплекс) не открывается|не открывается (?:ucomplex|юкомплекс))(?: с компьютера| на компьютере)?$/u,
 ];
 const PROJECTOR_POWER_FAILURE = /^(?:проектор не включается|не включается проектор)$/u;
 const CEILING_LEAK = /^(?:(?:из|с) потолка (?:(?:капает|течет|льется) вода|вода (?:капает|течет|льется))|вода (?:капает|течет|льется) (?:из|с) потолка)(?: на (?:парт[ыу]|стол[ы]?|пол))?$/u;
@@ -198,7 +198,8 @@ function namesSpecificFailure(clause) {
 
 function classifyReport(description, building, room) {
   const text = String(description ?? '').trim();
-  const wording = text.toLocaleLowerCase('ru-RU').replace(/ё/gu, 'е').replace(/[‐‑–]/gu, '-').replace(/[^\S\n]+/gu, ' ');
+  const wording = text.toLocaleLowerCase('ru-RU').replace(/ё/gu, 'е').replace(/[‐‑–]/gu, '-')
+    .replace(/(^|[^\p{L}])вай\s+фай(?=$|[^\p{L}])/gu, '$1вай-фай').replace(/[^\S\n]+/gu, ' ');
   const normalized = wording.replace(/\s+/gu, ' ').replace(/[.!…]+$/u, '').trimEnd();
   const tokens = reportWords(normalized);
   const topics = REPORT_TOPICS.filter(([, pattern]) => tokens.some(token => pattern.test(token)));
@@ -220,7 +221,8 @@ function classifyReport(description, building, room) {
   const clauseBoundary = topic === NETWORK_TOPIC ? /[:,.!;…\n]+/u : /[,.!;…\n]+/u;
   const clauses = details.split(clauseBoundary).map(clause => clause.replace(/\s+/gu, ' ').trim()).filter(Boolean);
   if (topic === NETWORK_TOPIC) {
-    if (clauses.length && clauses.every(clause => NETWORK_SYMPTOMS.some(pattern => pattern.test(clause)))) {
+    if (clauses.length && clauses.every(clause => NETWORK_SYMPTOMS.some(pattern =>
+      pattern.test(clause.replace(/^(?:(?:опять|снова|повторно) +)+/u, ''))))) {
       return {topic, issueKey: 'network-outage', evidence: 'Сообщения о потере доступа к сети или UComplex'};
     }
     return {topic};

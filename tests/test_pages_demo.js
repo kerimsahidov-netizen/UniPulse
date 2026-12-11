@@ -63,3 +63,40 @@ test('Pages CSV analysis groups identical reports in one place', () => {
   assert.deepEqual(Array.from(result.cards[0].item_ids), ['A-1', 'A-2']);
   assert.equal(result.cards[0].unit, 'Служба эксплуатации');
 });
+
+test('Pages groups repeated Wi-Fi outage wording in the same room', () => {
+  const analysisSource = readFileSync(join(__dirname, '../docs/pages-analysis.js'), 'utf8');
+  const functions = analysisSource.slice(0, analysisSource.indexOf('async function analyzeOnPages'));
+  const analyze = runInNewContext(`${functions}\nbuildDemoAnalysis`, {});
+  const rows = [
+    {id: 'A-1', date: '2026-12-11', text: 'Не работает вай фай', building: 'Третий корпус', room: '203'},
+    {id: 'A-2', date: '2026-12-11', text: 'Опять не работает вай фай', building: 'Третий корпус', room: '203'},
+  ];
+  assert.equal(analyze(rows, []).cards.length, 1);
+
+  const start = reportsSource.indexOf('const REPORT_GROUP_WINDOW_MS');
+  const end = reportsSource.indexOf('function renderReportCard', start);
+  const groupReports = runInNewContext(`${reportsSource.slice(start, end)}\ngroupReports`, {});
+  const reports = rows.map(row => ({...row, created_at: '2026-12-11T12:00:00Z'}));
+  assert.equal(groupReports(reports).length, 1);
+});
+
+test('Pages keeps separate incidents and UComplex login problems apart', () => {
+  const analysisSource = readFileSync(join(__dirname, '../docs/pages-analysis.js'), 'utf8');
+  const functions = analysisSource.slice(0, analysisSource.indexOf('async function analyzeOnPages'));
+  const analyze = runInNewContext(`${functions}\nbuildDemoAnalysis`, {});
+  const rows = [
+    {id: 'A-1', date: '2026-01-01', text: 'Не работает вай фай', building: 'Главный корпус', room: '203'},
+    {id: 'A-2', date: '2026-12-11', text: 'Опять не работает вай фай', building: 'Главный корпус', room: '203'},
+  ];
+  assert.equal(analyze(rows, []).cards.length, 2);
+
+  const start = reportsSource.indexOf('const REPORT_GROUP_WINDOW_MS');
+  const end = reportsSource.indexOf('function renderReportCard', start);
+  const groupReports = runInNewContext(`${reportsSource.slice(start, end)}\ngroupReports`, {});
+  const reports = [
+    {id: 'UP-WIFI', text: 'Не работает вай фай', building: 'Главный корпус', room: '203', created_at: '2026-12-11T12:00:00Z'},
+    {id: 'UP-LOGIN', text: 'Не могу войти в UComplex', building: 'Главный корпус', room: '203', created_at: '2026-12-11T12:00:00Z'},
+  ];
+  assert.equal(groupReports(reports).length, 2);
+});

@@ -36,15 +36,19 @@ function demoUnit(topic, units) {
 function buildDemoAnalysis(rows, units) {
   const items = rows.map(row => {
     const topic = demoTopic(row.text);
-    const normalized = row.text.toLocaleLowerCase('ru-RU').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
-    return {...row, topic, issue_key: normalized, summary: row.text, evidence: 'Совпадают место и описание обращения'};
+    const normalized = row.text.toLocaleLowerCase('ru-RU').replace(/ё/g, 'е').replace(/\s+/g, ' ')
+      .replace(/[.!?…]+$/u, '').trim();
+    const networkOutage = /^(?:(?:опять|снова|повторно) +)*(?:(?:не работает|пропал|нет) +(?:wi[- ]?fi|вай[- ]?фай|интернет[а]?)|(?:wi[- ]?fi|вай[- ]?фай|интернет) +(?:не работает|пропал))$/u;
+    const issueKey = networkOutage.test(normalized) ? 'network-outage' : normalized;
+    return {...row, topic, issue_key: issueKey, summary: row.text,
+      evidence: issueKey === 'network-outage' ? 'Потеря доступа к Wi-Fi или интернету' : 'Совпадают место и описание обращения'};
   });
   const groups = new Map();
   for (const item of items) {
     const building = item.building.trim().toLocaleLowerCase('ru-RU');
     const room = item.room.trim().toLocaleLowerCase('ru-RU');
     const key = building && room
-      ? JSON.stringify([building, room, item.issue_key])
+      ? JSON.stringify([building, room, item.date, item.issue_key])
       : JSON.stringify(['unknown-place', item.id]);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
@@ -59,7 +63,7 @@ function buildDemoAnalysis(rows, units) {
       item_ids: group.map(item => item.id), unit: demoUnit(first.topic, units),
       recommendation: demoRecommendation(first.topic), status: 'Не проверено',
       basis: group.length > 1
-        ? `Совпадают место и текст ${group.length} обращений. Связь между ними требует проверки.`
+        ? `${first.issue_key === 'network-outage' ? 'Совпадают место, дата и признаки отсутствия сети' : 'Совпадают место, дата и текст'} ${group.length} обращений. Связь между ними требует проверки.`
         : 'Недостаточно оснований для объединения с другими обращениями.',
     };
   });
