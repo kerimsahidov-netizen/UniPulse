@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2c">
+  <title>UniPulse — сигналы кампуса</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="UniPulse — обзор"><span class="brand-mark">◉</span><span>uni<span class="brand-light">pulse</span><small>Сигналы кампуса</small></span></a>
+      <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav>
+        <button class="nav-item active" data-view="overview"><span>▦</span> Обзор проблем</button>
+        <button class="nav-item" data-view="upload"><span>⇧</span> Новый анализ</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="demo-chip"><span class="pulse-dot"></span> Демонстрационный режим</div>
+        <p>Только синтетические данные.<br>Выводы требуют проверки сотрудником.</p>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="breadcrumbs">Рабочее пространство <span>/</span> <b id="crumb">Обзор проблем</b></div><div class="topbar-right"><span class="header-date" id="today"></span><div class="avatar">УП</div></div></header>
+      <section id="overview" class="view active">
+        <div class="page-heading"><div><div class="eyebrow">АНАЛИТИКА ОБРАЩЕНИЙ</div><h1>Пульс университета</h1><p>Повторяющиеся сигналы, которые стоит проверить в первую очередь.</p></div><button class="button primary" id="new-analysis">＋ Новый анализ</button></div>
+        <div id="empty-state" class="empty-state"><div class="empty-visual"><span>⌁</span><i></i><i></i><i></i></div><h2>Пока нет загруженных обращений</h2><p>Загрузите два CSV-файла, чтобы увидеть темы, связанные сообщения и проверяемые карточки проблем.</p><button class="button primary" id="empty-upload">Загрузить данные <span>→</span></button><div class="sample-links"><a href="/samples/appeals_demo.csv" download>Пример обращений</a><a href="/samples/departments_demo.csv" download>Пример справочника</a></div></div>
+        <div id="dashboard" hidden>
+          <div class="notice"><span>◆</span><div><b>Демонстрационные данные</b><small>Автоматический анализ не подтверждает причину проблемы. Проверьте карточки перед передачей руководству.</small></div></div>
+          <div class="stats"><div class="stat"><div class="stat-label">ОБРАЩЕНИЙ</div><strong id="stat-appeals">0</strong><small>в текущем наборе</small><span class="stat-icon blue">☷</span></div><div class="stat"><div class="stat-label">ПРОБЛЕМ</div><strong id="stat-problems">0</strong><small>групп и отдельных сигналов</small><span class="stat-icon violet">◫</span></div><div class="stat"><div class="stat-label">ПРОВЕРЕНО</div><strong id="stat-verified">0</strong><small>карточек сотрудником</small><span class="stat-icon green">✓</span></div></div>
+          <div class="section-heading"><div><h2>Выявленные проблемы <span id="shown-count"></span></h2><p>По числу связанных обращений</p></div><button class="button secondary" id="export-csv">↓ Экспорт CSV</button></div>
+          <div class="filters"><label><span>Тема</span><select id="filter-topic"><option value="">Все темы</option></select></label><label><span>Корпус</span><select id="filter-building"><option value="">Все корпуса</option></select></label><label><span>Период с</span><input id="filter-from" type="date"></label><label><span>по</span><input id="filter-to" type="date"></label><button id="clear-filters" class="text-button">Сбросить</button></div>
+          <div id="cards" class="cards"></div>
+        </div>
+      </section>
+      <section id="upload" class="view"><div class="page-heading"><div><div class="eyebrow">НОВЫЙ НАБОР ДАННЫХ</div><h1>Загрузить обращения</h1><p>Проверим файлы до анализа и покажем ошибки по строкам.</p></div></div><div class="workflow"><div class="step-heading"><span>01</span><div><h2>Файлы для анализа</h2><p>CSV в кодировке UTF-8. Данные разных загрузок не смешиваются.</p></div></div><div class="upload-grid"><label class="upload-tile" id="appeals-tile"><input id="appeals-file" type="file" accept=".csv,text/csv"><span class="upload-icon">☷</span><b>Обращения</b><small>Обязательные поля: id, date, text<br>Дополнительно: building, room</small><em id="appeals-name">Выбрать CSV-файл →</em></label><label class="upload-tile" id="units-tile"><input id="units-file" type="file" accept=".csv,text/csv"><span class="upload-icon">▤</span><b>Подразделения</b><small>Обязательные поля: name,<br>responsibility</small><em id="units-name">Выбрать CSV-файл →</em></label></div><div class="sample-note">Нет файлов под рукой? <a href="/samples/appeals_demo.csv" download>Скачать обращения</a> и <a href="/samples/departments_demo.csv" download>справочник подразделений</a>.</div><div id="validation" class="validation" hidden></div><div class="upload-actions"><button class="button primary" id="analyze" disabled>Запустить анализ <span>→</span></button><span id="ready-label">Загрузите оба файла</span></div></div><div id="progress" class="progress-panel" hidden><div class="loader"></div><h2>Анализируем обращения</h2><p id="progress-text">Определяем темы и связи между сообщениями…</p><div class="progress-track"><div id="progress-bar"></div></div><small>Для большого набора это может занять несколько минут.</small></div></section>
+      <section id="detail" class="view"><button class="back-link" id="back-overview">← Вернуться к обзору</button><div id="detail-body"></div></section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

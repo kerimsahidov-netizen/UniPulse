@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: unipulse
+    runtime: python
+    plan: free
+    buildCommand: python -m py_compile server.py
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: AI_PROVIDER
+        value: zukko
+      - key: ZUKKO_MODEL
+        value: deepseek-v4.1-flash
+      - key: ZUKKO_API_KEY
+        sync: false
