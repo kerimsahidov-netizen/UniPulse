@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10213c">
+  <title>UniPulse — заявки по корпусам</title>
+  <style>
+    :root{font:16px/1.5 system-ui,Arial,sans-serif;color:#14243c;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer}header{background:#10213c;color:white;padding:18px max(20px,calc((100vw - 1060px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}header b{font-size:23px;letter-spacing:-1px}header small{font-size:11px;color:#b9c9e6}main{max-width:1060px;margin:auto;padding:30px 20px 70px}.tabs{display:flex;gap:8px;margin-bottom:28px}.tabs button{border:1px solid #d5deeb;background:white;color:#435575;border-radius:10px;padding:10px 16px;font-weight:700}.tabs button.active{background:#4566e6;color:#fff;border-color:#4566e6}.view{display:none}.view.active{display:block}h1{font-size:30px;line-height:1.2;margin:0 0 7px}h2{font-size:17px;margin:0 0 18px}.lead{color:#6b7b92;margin:0 0 24px}.note{background:#eaf0ff;border:1px solid #d4dffd;border-radius:10px;padding:12px 16px;color:#4c618e;font-size:13px;margin:0 0 22px}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.panel{background:#fff;border:1px solid #e0e7f0;border-radius:13px;padding:24px;box-shadow:0 8px 26px #14243c0a}.form{display:grid;gap:16px}.form label,.filter{display:grid;gap:6px;color:#566984;font-size:13px;font-weight:700}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}input,select,textarea{width:100%;border:1px solid #cdd8e8;border-radius:8px;padding:10px 12px;color:#1b2f4d;background:white}textarea{min-height:120px;resize:vertical}.primary,.secondary{border-radius:8px;padding:10px 15px;font-weight:700;border:1px solid #4566e6}.primary{color:white;background:#4566e6}.secondary{color:#4566e6;background:white}.form .primary{justify-self:start}.muted{color:#7d8ca0;font-size:13px}.result{margin-top:16px;border-top:1px solid #e1e7f1;padding-top:15px}.ticket{margin-top:12px}.ticket p{overflow-wrap:anywhere}.ticket-head{display:flex;align-items:center;gap:10px;justify-content:space-between}.tag{border-radius:6px;padding:3px 8px;background:#fff2dc;color:#9c691c;font-size:12px;font-weight:700}.tag.work{background:#eaf0ff;color:#4b63bb}.tag.done{background:#e4f6ed;color:#277650}.actions{display:flex;gap:8px;flex-wrap:wrap}.list{display:grid;gap:12px;margin-top:18px}.toolbar{display:flex;align-items:end;gap:12px}.toolbar .filter{min-width:220px}#message{position:fixed;bottom:20px;right:20px;background:#14243c;color:white;border-radius:8px;padding:11px 15px;box-shadow:0 8px 25px #14243c33}#message[hidden]{display:none}@media(max-width:700px){header{padding:14px 18px}.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}main{padding:23px 15px 50px}h1{font-size:25px}.panel{padding:18px}.tabs button{flex:1;padding:10px 7px}.toolbar{display:block}.toolbar .filter{min-width:0}.form .primary{width:100%}}
+  </style>
+</head>
+<body>
+  <header><b>◉ UniPulse</b><small>Демонстрация заявок</small></header>
+  <main>
+    <nav class="tabs"><button class="active" data-tab="send">Сообщить</button><button data-tab="specialist">Специалист</button></nav>
+    <section id="send" class="view active">
+      <h1>Сообщить о проблеме</h1><p class="lead">Укажите, что не работает и где это произошло.</p>
+      <p class="note">Демонстрация GitHub Pages: заявки сохраняются в этом браузере. Для обмена между устройствами нужен сервер.</p>
+      <div class="layout">
+        <form id="new-ticket" class="panel form"><h2>Новая заявка</h2><label>Я<select name="role" required><option value="">Выберите роль</option><option>Студент</option><option>Преподаватель</option></select></label><div class="row"><label>Корпус<input name="building" required maxlength="80" placeholder="Укажите корпус"></label><label>Аудитория<input name="room" required maxlength="80" placeholder="Укажите аудиторию"></label></div><label>Что случилось?<textarea name="text" required minlength="10" maxlength="2000" placeholder="Опишите неисправность"></textarea></label><button class="primary">Отправить заявку</button><small class="muted">Не указывайте личные данные в демонстрационных обращениях.</small></form>
+        <div class="panel"><h2>Проверить статус</h2><p class="muted">После отправки сохраните номер заявки.</p><form id="lookup"><input id="ticket-id" required placeholder="Номер заявки"><button class="secondary" style="margin-top:9px">Найти заявку</button></form><div id="lookup-result"></div></div>
+      </div>
+      <div id="success" class="note" style="margin-top:18px" hidden></div>
+    </section>
+    <section id="specialist" class="view"><h1>Заявки специалиста</h1><p class="lead">Выберите корпус и обновляйте статусы после проверки и ремонта.</p><p class="note">В этой версии специалист и отправитель работают в одном браузере.</p><div class="panel toolbar"><label class="filter">Корпус<select id="building-filter"><option value="">Выберите корпус</option></select></label><button id="refresh" class="secondary">Обновить</button><span id="count" class="muted"></span></div><div id="tickets" class="list"></div></section>
+  </main>
+  <div id="message" hidden role="status"></div>
+  <script>
+    const KEY='unipulse_pages_tickets_v1';
+    const $=selector=>document.querySelector(selector);
+    const clean=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
+    const write=items=>localStorage.setItem(KEY,JSON.stringify(items));
+    function toast(value){const box=$('#message');box.textContent=value;box.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>box.hidden=true,3200)}
+    function badge(status){return `<span class="tag ${status==='Решена'?'done':status==='В работе'?'work':''}">${clean(status)}</span>`}
+    function lookup(id){const item=read().find(ticket=>ticket.id===id);$('#lookup-result').innerHTML=item?`<div class="result"><b>${clean(item.id)}</b> ${badge(item.status)}<p>${clean(item.building)}, аудитория ${clean(item.room)}</p><p>${clean(item.text)}</p></div>`:'<p class="muted">Заявка не найдена в этом браузере.</p>'}
+    function render(){const items=read(),select=$('#building-filter'),selected=select.value,buildings=[...new Set(items.map(item=>item.building))].sort();select.innerHTML='<option value="">Выберите корпус</option>'+buildings.map(value=>`<option value="${clean(value)}">${clean(value)}</option>`).join('');select.value=buildings.includes(selected)?selected:'';const visible=items.filter(item=>item.building===select.value).reverse();$('#count').textContent=select.value?`${visible.length} заявок`:'';$('#tickets').innerHTML=!select.value?'<div class="panel muted">Выберите корпус.</div>':visible.length?visible.map(item=>`<article class="panel ticket"><div class="ticket-head"><b>${clean(item.id)}</b>${badge(item.status)}</div><p class="muted">${clean(item.role)} · аудитория ${clean(item.room)}</p><p>${clean(item.text)}</p><div class="actions"><button class="secondary" data-id="${clean(item.id)}" data-status="В работе" ${item.status==='В работе'?'disabled':''}>Взять в работу</button><button class="primary" data-id="${clean(item.id)}" data-status="Решена" ${item.status==='Решена'?'disabled':''}>Отметить решённой</button></div></article>`).join(''):'<div class="panel muted">Заявок пока нет.</div>'}
+    document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===button));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===button.dataset.tab));if(button.dataset.tab==='specialist')render()});
+    $('#new-ticket').onsubmit=event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget));const item={id:'UP-'+Math.random().toString(16).slice(2,10).toUpperCase(),...values,status:'Новая'};write([...read(),item]);$('#ticket-id').value=item.id;$('#success').hidden=false;$('#success').innerHTML=`Заявка <b>${clean(item.id)}</b> отправлена специалисту корпуса ${clean(item.building)}. Сохраните номер.`;event.currentTarget.reset();toast('Заявка создана')};
+    $('#lookup').onsubmit=event=>{event.preventDefault();lookup($('#ticket-id').value.trim().toUpperCase())};
+    $('#building-filter').onchange=render;$('#refresh').onclick=render;
+    $('#tickets').onclick=event=>{const button=event.target.closest('button[data-id]');if(!button)return;const items=read(),item=items.find(x=>x.id===button.dataset.id);if(!item)return;item.status=button.dataset.status;write(items);render();toast('Статус обновлён')};
+  </script>
+</body>
+</html>
