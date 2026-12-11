@@ -26,6 +26,7 @@ LOCK = threading.Lock()
 MAX_ROWS = 600
 REPORT_DB = ROOT / "reports.sqlite3"
 REPORT_STATUSES = ("Новая", "В работе", "Решена")
+BUILDINGS = ("Главный корпус", "Третий корпус", "Четвертый корпус (старый главный)", "Медицинский корпус", "Кампус")
 TOPICS = ["Инфраструктура", "IT и связь", "Расписание", "Чистота", "Безопасность", "Питание", "Другое"]
 
 
@@ -49,8 +50,10 @@ def create_report(payload: dict) -> dict:
     description = str(payload.get("text", "")).strip()
     if role not in ("Студент", "Преподаватель"):
         raise ValueError("Выберите, кто отправляет заявку")
-    if not building or not room or len(building) > 80 or len(room) > 80:
-        raise ValueError("Укажите корпус и аудиторию (до 80 символов)")
+    if building not in BUILDINGS:
+        raise ValueError("Выберите корпус из списка")
+    if not room or len(room) > 80:
+        raise ValueError("Укажите аудиторию (до 80 символов)")
     if len(description) < 10 or len(description) > 2000:
         raise ValueError("Опишите проблему: от 10 до 2000 символов")
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -77,9 +80,7 @@ def list_reports(building: str) -> list[dict]:
 
 
 def report_buildings() -> list[str]:
-    with closing(report_connection()) as connection:
-        rows = connection.execute("SELECT DISTINCT building FROM reports ORDER BY building").fetchall()
-    return [row[0] for row in rows]
+    return list(BUILDINGS)
 
 
 def update_report(report_id: str, status: str) -> dict | None:
@@ -386,6 +387,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"ok": True, "provider": provider, "key_ready": bool(key)})
         if path == "/api/specialist/session":
             return self.send_json(200, {"authenticated": bool(self.specialist_token())})
+        if path == "/api/buildings":
+            return self.send_json(200, {"buildings": list(BUILDINGS)})
         if path == "/api/report-buildings":
             if not self.specialist_required():
                 return

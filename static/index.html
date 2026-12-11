@@ -36,7 +36,7 @@
           <form id="report-form" class="panel report-form">
             <h2>Новая заявка</h2>
             <label>Я <select name="role" required><option value="">Выберите роль</option><option>Студент</option><option>Преподаватель</option></select></label>
-            <div class="report-place"><label>Корпус <input name="building" required maxlength="80" placeholder="Укажите корпус"></label><label>Аудитория <input name="room" required maxlength="80" placeholder="Укажите аудиторию"></label></div>
+            <div class="report-place"><label>Корпус <select name="building" id="report-building" required><option value="">Выберите корпус</option></select></label><label>Аудитория <input name="room" required maxlength="80" placeholder="Укажите аудиторию"></label></div>
             <label>Что случилось? <textarea name="text" required minlength="10" maxlength="2000" placeholder="В аудитории L03 не работает Wi-Fi. Подключиться к сети не получается."></textarea></label>
             <button type="submit" class="button primary">Отправить специалисту →</button>
             <p class="form-hint">Для демонстрации используйте вымышленные обращения без личных данных.</p>

@@ -4,6 +4,15 @@ const buildingSelect = document.querySelector('#specialist-building');
 const reportList = document.querySelector('#specialist-reports');
 const specialistLoginForm = document.querySelector('#specialist-login-form');
 
+async function loadReportBuildings() {
+  try {
+    const {buildings} = await reportRequest('/api/buildings');
+    document.querySelector('#report-building').innerHTML = '<option value="">Выберите корпус</option>' + buildings.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
 function showSpecialistBoard(authenticated) {
   document.querySelector('#specialist-login-panel').hidden = authenticated;
   document.querySelector('#specialist-board').hidden = !authenticated;
@@ -152,3 +161,4 @@ document.querySelector('#specialist-logout').addEventListener('click', async () 
     toast(error.message);
   }
 });
+loadReportBuildings();

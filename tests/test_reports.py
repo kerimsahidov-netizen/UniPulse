@@ -47,7 +47,7 @@ class ReportFlowTests(unittest.TestCase):
 
     def test_submit_route_and_resolve_report(self):
         status, report = self.request("/api/reports", "POST", {
-            "role": "Студент", "building": "Корпус А", "room": "L03",
+            "role": "Студент", "building": "Главный корпус", "room": "L03",
             "text": "В аудитории нет Wi-Fi"})
         self.assertEqual(status, 201)
         self.assertEqual(report["status"], "Новая")
@@ -55,24 +55,25 @@ class ReportFlowTests(unittest.TestCase):
             self.request("/api/report-buildings")
         self.assertEqual(error.exception.code, 401)
         self.assertEqual(self.request("/api/specialist/login", "POST", {"username": "specialist", "password": "test-secret"})[1]["authenticated"], True)
-        self.assertEqual(self.request("/api/report-buildings")[1]["buildings"], ["Корпус А"])
-        self.assertEqual(len(self.request("/api/reports?building=" + quote("Корпус А"))[1]["reports"]), 1)
-        self.assertEqual(self.request("/api/reports?building=" + quote("Корпус Б"))[1]["reports"], [])
+        self.assertEqual(self.request("/api/buildings")[1]["buildings"], list(server.BUILDINGS))
+        self.assertEqual(self.request("/api/report-buildings")[1]["buildings"], list(server.BUILDINGS))
+        self.assertEqual(len(self.request("/api/reports?building=" + quote("Главный корпус"))[1]["reports"]), 1)
+        self.assertEqual(self.request("/api/reports?building=" + quote("Третий корпус"))[1]["reports"], [])
         self.assertEqual(self.request(f'/api/reports/{report["id"]}', "PATCH", {"status": "В работе"})[1]["status"], "В работе")
         self.assertEqual(self.request(f'/api/reports/{report["id"]}', "PATCH", {"status": "Решена"})[1]["status"], "Решена")
         self.assertEqual(self.request(f'/api/reports/{report["id"]}')[1]["status"], "Решена")
         self.request("/api/specialist/logout", "POST")
         with self.assertRaises(urllib.error.HTTPError) as error:
-            self.request("/api/reports?building=" + quote("Корпус А"))
+            self.request("/api/reports?building=" + quote("Главный корпус"))
         self.assertEqual(error.exception.code, 401)
 
     def test_rejects_incomplete_report(self):
         with self.assertRaises(urllib.error.HTTPError) as error:
-            self.request("/api/reports", "POST", {"role": "Студент", "building": "А", "room": "", "text": "нет связи"})
+            self.request("/api/reports", "POST", {"role": "Студент", "building": "Кампус", "room": "", "text": "Нет связи в аудитории"})
         self.assertEqual(error.exception.code, 400)
 
     def test_specialist_login_is_required_for_status_changes(self):
-        report = self.request("/api/reports", "POST", {"role": "Преподаватель", "building": "Б", "room": "203", "text": "Не работает проектор"})[1]
+        report = self.request("/api/reports", "POST", {"role": "Преподаватель", "building": "Третий корпус", "room": "203", "text": "Не работает проектор"})[1]
         with self.assertRaises(urllib.error.HTTPError) as error:
             self.request(f'/api/reports/{report["id"]}', "PATCH", {"status": "Решена"})
         self.assertEqual(error.exception.code, 401)
@@ -80,6 +81,11 @@ class ReportFlowTests(unittest.TestCase):
             self.request("/api/specialist/login", "POST", {"username": "specialist", "password": "wrong"})
         self.assertEqual(error.exception.code, 401)
         self.assertEqual(self.request(f'/api/reports/{report["id"]}')[1]["status"], "Новая")
+
+    def test_rejects_building_outside_catalog(self):
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request("/api/reports", "POST", {"role": "Студент", "building": "Другой корпус", "room": "203", "text": "Не работает проектор"})
+        self.assertEqual(error.exception.code, 400)
 
 
 if __name__ == "__main__":
