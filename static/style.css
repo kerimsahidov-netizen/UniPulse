@@ -67,3 +67,31 @@
 .specialist-login-form .button{justify-self:start}
 .specialist-header-actions{display:flex;gap:8px}
 @media(max-width:680px){.specialist-login-form .button{width:100%}.specialist-header-actions{width:100%}.specialist-header-actions .button{flex:1}}
+
+/* Main page refinements */
+.skip-link{position:fixed;z-index:30;inset-block-start:12px;inset-inline-start:12px;padding:10px 14px;border-radius:8px;background:#fff;color:#17283f;transform:translateY(-160%)}
+.skip-link:focus{transform:none}
+.breadcrumbs{color:#52637d}
+.page-heading p{color:#52637d;font-size:14px;line-height:1.6;max-width:65ch}
+.report-form h2,.report-side h2{font-size:16px;line-height:1.4}
+.report-form label,.lookup-row label{color:#52637d;font-size:13px;font-weight:700}
+.report-form input,.report-form select,.report-form textarea,.lookup-row input{font-size:16px}
+.report-form input,.report-form select,.report-form textarea,.lookup-row input,.lookup-row .button.secondary{border-color:#7c8da4}
+.report-form .button,.lookup-row .button{font-size:14px;min-height:44px}
+.form-hint{color:#5d6e84!important;font-size:12px!important;line-height:1.6}
+.report-side p{color:#52637d;font-size:13px;line-height:1.7}
+.lookup-row{display:grid;grid-template-columns:1fr;align-items:end;gap:8px}
+.lookup-row label{grid-column:1/-1}
+.lookup-row input{min-width:0}
+.lookup-row .button{justify-self:start}
+.nav-item:focus-visible,.brand:focus-visible,.install-button:focus-visible,.button:focus-visible,.skip-link:focus-visible,.report-form input:focus-visible,.report-form select:focus-visible,.report-form textarea:focus-visible,.lookup-row input:focus-visible{outline:2px solid #718bff;outline-offset:3px}
+.nav-item:focus-visible,.brand:focus-visible{outline-color:#a9bcff}
+@media(max-width:680px){
+  .nav-item{font-size:12px;padding:6px 2px;min-height:48px;line-height:1.2}
+  .nav-item span{font-size:19px}
+  .lookup-row{grid-template-columns:1fr}
+  .lookup-row .button{width:100%}
+  .report-layout{gap:18px}
+  .report-form{gap:17px}
+}
+@media(prefers-reduced-motion:reduce){.toast{transform:none;transition:opacity .15s ease-out}.skip-link{transition:none}}

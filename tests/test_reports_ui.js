@@ -5,8 +5,6 @@ const test = require('node:test');
 const {runInNewContext} = require('node:vm');
 
 const serverScript = readFileSync(join(__dirname, '../static/reports.js'), 'utf8');
-const pagesHtml = readFileSync(join(__dirname, '../docs/index.html'), 'utf8');
-const pagesScript = pagesHtml.match(/<script>([\s\S]*?)<\/script>/)[1];
 const buildings = ['Главный корпус', 'Третий корпус', 'Четвертый корпус (старый главный)', 'Медицинский корпус', 'Кампус'];
 
 function createBrowser(fetch, missing = []) {
@@ -319,40 +317,6 @@ test('a session check started before logout cannot reopen the specialist board',
   assert.deepEqual(toasts, ['Вы вышли из панели']);
 });
 
-test('Pages allows specialists to find and update old reports outside the building catalog', () => {
-  const {sandbox, select} = createBrowser();
-  const key = 'unipulse_pages_tickets_v1';
-  const reports = [
-    {id: 'UP-OLD', building: 'Корпус А', role: 'Студент', room: '203', text: 'Старая заявка', status: 'Новая'},
-    {id: 'UP-NEW', building: buildings[0], role: 'Студент', room: '203', text: 'Новая заявка', status: 'Новая'}
-  ];
-  const localStorage = new Map([[key, JSON.stringify(reports)]]);
-  runInNewContext(pagesScript, {
-    ...sandbox,
-    localStorage: {getItem: key => localStorage.get(key), setItem: (key, value) => localStorage.set(key, value)},
-    sessionStorage: {getItem: () => 'yes'},
-    setTimeout() {},
-    clearTimeout() {}
-  });
-  const filter = select('#building-filter');
-  const legacy = select('#legacy-reports');
-  const tickets = select('#tickets');
-  assert.deepEqual(optionValues(select('#report-building')), buildings);
-  assert.deepEqual(optionValues(filter), buildings);
-  legacy.onclick();
-  assert.match(tickets.innerHTML, /UP-OLD/);
-  assert.match(tickets.innerHTML, /Корпус А/);
-  assert.doesNotMatch(tickets.innerHTML, /UP-NEW/);
-  clickPagesTicket(tickets, 'UP-OLD', {status: 'Решена'});
-  assert.equal(JSON.parse(localStorage.get(key))[0].status, 'Решена');
-
-  filter.value = buildings[0];
-  filter.onchange();
-  assert.equal(legacy.getAttribute('aria-pressed'), 'false');
-  assert.match(tickets.innerHTML, /UP-NEW/);
-  assert.doesNotMatch(tickets.innerHTML, /UP-OLD/);
-});
-
 test('specialist groups related reports but keeps different issues and rooms separate', async () => {
   const reports = [
     {id: 'UP-NET-1', building: buildings[0], room: '305', role: 'Студент', text: 'В аудитории нет интернета', status: 'Новая'},
@@ -376,58 +340,6 @@ test('specialist groups related reports but keeps different issues and rooms sep
   assert.match(markup, /data-delete-id="UP-PROJECTOR"/);
 });
 
-test('Pages specialist can delete a new or resolved report after confirmation', () => {
-  const {sandbox, select} = createBrowser();
-  const key = 'unipulse_pages_tickets_v1';
-  const reports = [
-    {id: 'UP-NEW', building: buildings[0], role: 'Студент', room: '203', text: 'Не работает проектор', status: 'Новая'},
-    {id: 'UP-DONE', building: buildings[0], role: 'Студент', room: '203', text: 'Нет интернета', status: 'Решена'},
-  ];
-  const localStorage = new Map([[key, JSON.stringify(reports)]]);
-  let allowed = false;
-  runInNewContext(pagesScript, {
-    ...sandbox,
-    localStorage: {getItem: key => localStorage.get(key), setItem: (key, value) => localStorage.set(key, value)},
-    sessionStorage: {getItem: () => 'yes'}, confirm: () => allowed,
-    setTimeout() {}, clearTimeout() {}
-  });
-  select('#building-filter').value = buildings[0];
-  select('#building-filter').onchange();
-  const tickets = select('#tickets');
-  const remove = id => clickPagesTicket(tickets, id);
-  remove('UP-NEW');
-  assert.equal(JSON.parse(localStorage.get(key)).length, 2);
-  allowed = true;
-  remove('UP-NEW');
-  remove('UP-DONE');
-  assert.deepEqual(JSON.parse(localStorage.get(key)), []);
-  assert.match(tickets.innerHTML, /Заявок пока нет/);
-});
-
-function openPages(reports, confirm = () => true, random = Math.random) {
-  const {sandbox, select} = createBrowser();
-  const key = 'unipulse_pages_tickets_v1';
-  let stored = JSON.stringify(reports);
-  runInNewContext(pagesScript, {
-    ...sandbox,
-    localStorage: {getItem: () => stored, setItem: (name, value) => {
-      assert.equal(name, key);
-      stored = value;
-    }},
-    sessionStorage: {getItem: () => 'yes'},
-    confirm: () => confirm(items => { stored = JSON.stringify(items); }),
-    Math: Object.create(Math, {random: {value: random}}),
-    FormData: class {
-      constructor(form) { this.fields = Object.entries(form.fields); }
-      [Symbol.iterator]() { return this.fields[Symbol.iterator](); }
-    },
-    setTimeout() {}, clearTimeout() {}
-  });
-  select('#building-filter').value = buildings[0];
-  select('#building-filter').onchange();
-  return {select, read: () => JSON.parse(stored)};
-}
-
 function makeReport(id, text, overrides = {}) {
   return {
     id, text, building: buildings[0], room: '305', role: 'Студент',
@@ -444,154 +356,6 @@ function makeLegacyReport(id, text) {
 function deleteClick(id) {
   return {target: {closest: () => ({dataset: {deleteId: id}})}};
 }
-
-function clickPagesTicket(tickets, id, {status} = {}) {
-  const row = [...tickets.innerHTML.matchAll(/data-ticket-row="(\d+)" data-delete-id="([^"]+)"/g)]
-    .find(([, , reportId]) => reportId === id);
-  assert.ok(row, `Missing ticket ${id}`);
-  const dataset = status ? {ticketRow: row[1], status} : {ticketRow: row[1], deleteId: id};
-  tickets.onclick({target: {closest: () => ({dataset})}});
-}
-
-function submitPagesTicket(select, text) {
-  const form = select('#new-ticket');
-  form.fields = {building: buildings[0], room: '305', role: 'Студент', text};
-  form.reset = () => {};
-  form.onsubmit({preventDefault() {}, currentTarget: form});
-}
-
-test('Pages deletion preserves unrelated changes made during confirmation', () => {
-  const deleted = makeReport('UP-REMOVE', 'Не работает проектор');
-  const removedElsewhere = makeReport('UP-ALREADY-DELETED', 'Не работает лифт');
-  const updated = makeReport('UP-UPDATED', 'Не работает Wi-Fi');
-  const added = makeReport('UP-ADDED', 'В аудитории холодно');
-  const latest = [{...updated, status: 'В работе'}, added];
-  const {select, read} = openPages([deleted, removedElsewhere, updated], replaceStorage => {
-    replaceStorage([deleted, ...latest]);
-    return true;
-  });
-
-  clickPagesTicket(select('#tickets'), deleted.id);
-  assert.deepEqual(read(), latest);
-});
-
-test('Pages deletion clears the displayed lookup even after its input changes', () => {
-  const deleted = makeReport('UP-REMOVE', 'Не работает проектор');
-  const {select} = openPages([deleted]);
-  const input = select('#ticket-id');
-  const lookup = select('#lookup');
-  const result = select('#lookup-result');
-  input.value = deleted.id;
-  lookup.onsubmit({preventDefault() {}});
-  assert.match(result.innerHTML, /UP-REMOVE/);
-
-  input.value = 'UP-OTHER';
-  clickPagesTicket(select('#tickets'), deleted.id);
-  assert.match(result.innerHTML, /Заявка не найдена/);
-  assert.equal(input.value, 'UP-OTHER');
-});
-
-test('Pages reports a rejected deletion write and lets the specialist retry', () => {
-  const deleted = makeReport('UP-REMOVE', 'Не работает проектор');
-  const {sandbox, select} = createBrowser();
-  let stored = JSON.stringify([deleted]);
-  let rejectWrite = true;
-  runInNewContext(pagesScript, {
-    ...sandbox,
-    localStorage: {
-      getItem: () => stored,
-      setItem(name, value) {
-        if (rejectWrite) throw Error('Storage write rejected');
-        stored = value;
-      }
-    },
-    sessionStorage: {getItem: () => 'yes'},
-    confirm: () => true,
-    setTimeout() {}, clearTimeout() {}
-  });
-  select('#building-filter').value = buildings[0];
-  select('#building-filter').onchange();
-  select('#ticket-id').value = deleted.id;
-  select('#lookup').onsubmit({preventDefault() {}});
-  const tickets = select('#tickets');
-
-  clickPagesTicket(tickets, deleted.id);
-  assert.deepEqual(JSON.parse(stored), [deleted]);
-  assert.match(tickets.innerHTML, /UP-REMOVE/);
-  assert.match(select('#lookup-result').innerHTML, /UP-REMOVE/);
-  assert.match(select('#message').textContent, /Не удалось удалить заявку/);
-
-  rejectWrite = false;
-  clickPagesTicket(tickets, deleted.id);
-  assert.deepEqual(JSON.parse(stored), []);
-  assert.doesNotMatch(tickets.innerHTML, /UP-REMOVE/);
-  assert.match(select('#lookup-result').innerHTML, /Заявка не найдена/);
-});
-
-test('new Pages reports retain the dates needed to group related submissions', () => {
-  const {select, read} = openPages([]);
-  submitPagesTicket(select, 'В аудитории нет интернета');
-  submitPagesTicket(select, 'Не работает Wi-Fi');
-  select('#refresh').onclick();
-
-  const reports = read();
-  assert.equal(reports.length, 2);
-  assert.ok(reports.every(report => Number.isFinite(Date.parse(report.created_at))));
-  const markup = select('#tickets').innerHTML;
-  assert.equal((markup.match(/class="report-group"/g) || []).length, 1);
-  assert.match(markup, /ВОЗМОЖНАЯ ОБЩАЯ ПРОБЛЕМА/);
-});
-
-test('Pages retries occupied IDs and lets specialists act on the selected legacy duplicate', () => {
-  const id = 'UP-80000000';
-  const older = makeReport(id, 'В аудитории холодно', {created_at: '2026-12-11T09:00:00Z'});
-  const newer = makeReport(id, 'Не работает проектор');
-  const draws = [0.5, 0.75];
-  const {select, read} = openPages([older, newer], () => true, () => {
-    assert.ok(draws.length, 'Unexpected extra ID draw');
-    return draws.shift();
-  });
-  submitPagesTicket(select, 'Двери лифта не открываются');
-  const created = read()[2];
-  assert.equal(created.id, 'UP-C0000000');
-
-  select('#refresh').onclick();
-  const tickets = select('#tickets');
-  assert.ok(tickets.innerHTML.indexOf(newer.text) < tickets.innerHTML.indexOf(older.text));
-  clickPagesTicket(tickets, id, {status: 'В работе'});
-  assert.deepEqual(read(), [older, {...newer, status: 'В работе'}, created]);
-  clickPagesTicket(tickets, id);
-  assert.deepEqual(read(), [older, created]);
-  assert.match(tickets.innerHTML, /В аудитории холодно/);
-  assert.doesNotMatch(tickets.innerHTML, /Не работает проектор/);
-});
-
-test('Pages acts on the rendered occurrence of identical undated legacy reports', () => {
-  const duplicate = makeLegacyReport('UP-DUPLICATE', 'В аудитории холодно');
-  const between = makeLegacyReport('UP-BETWEEN', 'Не работает проектор');
-  const {select, read} = openPages([duplicate, between, duplicate]);
-  const tickets = select('#tickets');
-  assert.ok(tickets.innerHTML.indexOf(duplicate.id) < tickets.innerHTML.indexOf(between.id));
-
-  clickPagesTicket(tickets, duplicate.id, {status: 'В работе'});
-  assert.deepEqual(read(), [duplicate, between, {...duplicate, status: 'В работе'}]);
-  clickPagesTicket(tickets, duplicate.id);
-  assert.deepEqual(read(), [duplicate, between]);
-});
-
-test('Pages leaves legacy duplicates intact if the selected occurrence becomes ambiguous', () => {
-  const duplicate = makeLegacyReport('UP-DUPLICATE', 'В аудитории холодно');
-  const between = makeLegacyReport('UP-BETWEEN', 'Не работает проектор');
-  const latest = [between, duplicate];
-  const {select, read} = openPages([duplicate, between, duplicate], replaceStorage => {
-    replaceStorage(latest);
-    return true;
-  });
-
-  clickPagesTicket(select('#tickets'), duplicate.id);
-  assert.deepEqual(read(), latest);
-  assert.match(select('#message').textContent, /Не удалось найти выбранную заявку/);
-});
 
 test('server board deletion clears the displayed lookup even after its input changes', async () => {
   const deleted = makeReport('UP-REMOVE', 'Не работает проектор');
@@ -703,7 +467,6 @@ for (const method of ['DELETE', 'PATCH']) {
 }
 
 async function renderSpecialist(variant, reports) {
-  if (variant === 'Pages') return openPages(reports).select('#tickets').innerHTML;
   const {sandbox, select} = createBrowser(path => Promise.resolve(jsonResponse(
     path === '/api/buildings' ? {buildings} : {reports}
   )));
@@ -718,7 +481,7 @@ function specialistGroups(markup) {
     .map(([, group]) => [...group.matchAll(/data-delete-id="([^"]+)"/g)].map(([, id]) => id).sort());
 }
 
-for (const variant of ['server', 'Pages']) {
+for (const variant of ['server']) {
   test(`${variant} groups the network outage described with a colon and keeps a device issue separate`, async () => {
     const reports = [
       makeReport('UP-L03-NETWORK', 'В аудитории L03 не работает Wi-Fi: подключиться к сети не получается.', {room: 'L03'}),

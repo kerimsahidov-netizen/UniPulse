@@ -7,20 +7,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UniPulse">
-  <title>UniPulse — сигналы кампуса</title>
+  <title>UniPulse — сигналы ЧГУ</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Перейти к содержимому</a>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#overview" aria-label="UniPulse — обзор"><span class="brand-mark">◉</span><span>uni<span class="brand-light">pulse</span><small>Сигналы кампуса</small></span></a>
+      <a class="brand" href="#report" aria-label="UniPulse — сообщить о проблеме"><span class="brand-mark" aria-hidden="true">◉</span><span>uni<span class="brand-light">pulse</span><small>Сигналы ЧГУ</small></span></a>
       <div class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
-      <nav>
-        <button class="nav-item active" data-view="report"><span>✎</span> Сообщить</button>
-        <button class="nav-item" data-view="specialist"><span>▤</span> Специалист</button>
-        <button class="nav-item" data-view="overview"><span>▦</span> Аналитика</button>
+      <nav aria-label="Основные разделы">
+        <button class="nav-item active" data-view="report" aria-current="page"><span aria-hidden="true">✎</span> Сообщить</button>
+        <button class="nav-item" data-view="specialist"><span aria-hidden="true">▤</span> Специалист</button>
+        <button class="nav-item" data-view="overview"><span aria-hidden="true">▦</span> Аналитика</button>
       </nav>
       <button class="install-button" id="install-app" hidden>Установить приложение</button>
       <div class="sidebar-bottom">
@@ -28,23 +29,23 @@
         <p>Только синтетические данные.<br>Выводы требуют проверки сотрудником.</p>
       </div>
     </aside>
-    <main class="main">
+    <main class="main" id="main-content" tabindex="-1">
       <header class="topbar"><div class="breadcrumbs">UniPulse <span>/</span> <b id="crumb">Сообщить о проблеме</b></div><div class="topbar-right"><span class="header-date" id="today"></span><div class="avatar">УП</div></div></header>
       <section id="report" class="view active">
         <div class="page-heading"><div><div class="eyebrow">ЗАЯВКА В КОРПУСЕ</div><h1>Сообщить о проблеме</h1><p>Опишите, что не работает. Специалист выбранного корпуса увидит заявку.</p></div></div>
         <div class="report-layout">
           <form id="report-form" class="panel report-form">
             <h2>Новая заявка</h2>
-            <label>Я <select name="role" required><option value="">Выберите роль</option><option>Студент</option><option>Преподаватель</option></select></label>
+            <label>Ваша роль <select name="role" required><option value="">Выберите роль</option><option>Студент</option><option>Преподаватель</option></select></label>
             <div class="report-place"><label>Корпус <select name="building" id="report-building" required><option value="">Выберите корпус</option></select></label><label>Аудитория <input name="room" required maxlength="80" placeholder="Укажите аудиторию"></label></div>
             <button type="button" class="button secondary" id="retry-report-buildings" hidden>Повторить загрузку корпусов</button>
             <label>Что случилось? <textarea name="text" required minlength="10" maxlength="2000" placeholder="В аудитории L03 не работает Wi-Fi. Подключиться к сети не получается."></textarea></label>
             <button type="submit" class="button primary">Отправить специалисту →</button>
             <p class="form-hint">Для демонстрации используйте вымышленные обращения без личных данных.</p>
           </form>
-          <div class="panel report-side"><h2>Статус заявки</h2><p>После отправки вы получите номер. По нему можно проверить, взял ли специалист заявку в работу.</p><form id="lookup-form" class="lookup-row"><input id="lookup-id" placeholder="Например, UP-1234ABCD" required><button class="button secondary">Проверить</button></form><div id="lookup-result"></div></div>
+          <div class="panel report-side"><h2>Статус заявки</h2><p>После отправки вы получите номер. По нему можно проверить, взял ли специалист заявку в работу.</p><form id="lookup-form" class="lookup-row"><label for="lookup-id">Номер заявки</label><input id="lookup-id" name="report-id" placeholder="Например, UP-1234ABCD" required><button class="button secondary">Проверить</button></form><div id="lookup-result" role="status" aria-live="polite"></div></div>
         </div>
-        <div id="report-success" class="validation ok" hidden></div>
+        <div id="report-success" class="validation ok" role="status" hidden></div>
       </section>
       <section id="specialist" class="view">
         <div id="specialist-login-panel"><div class="page-heading"><div><div class="eyebrow">ДОСТУП СОТРУДНИКА</div><h1>Вход для специалиста</h1><p>Введите логин и пароль, чтобы открыть заявки своего корпуса.</p></div></div><form id="specialist-login-form" class="panel specialist-login-form"><h2>Учётная запись специалиста</h2><label>Логин<input name="username" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button class="button primary">Войти</button></form></div>

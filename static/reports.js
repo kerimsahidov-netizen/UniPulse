@@ -314,7 +314,9 @@ reportForm.addEventListener('submit', async event => {
     success.hidden = false;
     document.querySelector('#lookup-id').value = report.id;
     reportForm.reset();
-    success.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    success.tabIndex = -1;
+    success.focus({preventScroll: true});
+    success.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest'});
   } catch (error) {
     toast(error.message);
   } finally {
